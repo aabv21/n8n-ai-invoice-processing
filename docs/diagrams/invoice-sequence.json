@@ -90,7 +90,7 @@
     {
       "from": 316,
       "to": 486,
-      "label": "3 Screens, extraction, check"
+      "label": "3 DIAN XML or screens, extraction, check"
     },
     {
       "from": 510,
@@ -136,7 +136,7 @@
       "from": "intake",
       "to": "db",
       "y": 252,
-      "label": "record event once"
+      "label": "record event once; other types: unsupported"
     },
     {
       "from": "db",
@@ -149,7 +149,7 @@
       "from": "intake",
       "to": "process",
       "y": 334,
-      "label": "each new PDF",
+      "label": "each new PDF or ZIP",
       "variant": "emphasis"
     },
     {
@@ -183,7 +183,7 @@
       "from": "process",
       "to": "db",
       "y": 474,
-      "label": "screen fails or over the daily AI budget: skip extraction",
+      "label": "DIAN XML read, screen fails, or over the AI budget: no extraction",
       "variant": "dashed"
     },
     {
@@ -239,7 +239,7 @@
       "from": "process",
       "to": "google",
       "y": 802,
-      "label": "upload PDF to yyyy/mm"
+      "label": "upload PDF, XML or ZIP to yyyy/mm"
     },
     {
       "from": "process",

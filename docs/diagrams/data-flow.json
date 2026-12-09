@@ -120,7 +120,7 @@
       "id": "pdf-bytes",
       "from": "gmail-in",
       "to": "intake-email",
-      "label": "PDF bytes",
+      "label": "PDF or ZIP bytes",
       "variant": "emphasis",
       "route": "straight"
     },
@@ -128,7 +128,7 @@
       "id": "new-pdfs",
       "from": "intake-email",
       "to": "process-invoice",
-      "label": "new PDFs",
+      "label": "new PDFs, ZIPs",
       "variant": "emphasis",
       "route": "straight"
     },
@@ -172,7 +172,7 @@
       "id": "to-drive",
       "from": "process-invoice",
       "to": "drive",
-      "label": "PDF file",
+      "label": "document",
       "variant": "default",
       "fromSide": "right",
       "toSide": "left",
@@ -286,8 +286,9 @@
       "dot": "cyan",
       "title": "What leaves the machine",
       "items": [
-        "Only the PDF or its text goes to Anthropic, and the extracted fields come back",
-        "Google receives the PDF and the rows the team reads",
+        "Only a PDF or its text goes to Anthropic, and the extracted fields come back",
+        "A DIAN e-invoice's XML is read on the machine and never sent to Anthropic",
+        "Google receives the filed document and the rows the team reads",
         "Gmail carries the daily summary and error alerts"
       ]
     },

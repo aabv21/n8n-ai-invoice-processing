@@ -850,7 +850,7 @@ rect.c-bg-rect { fill: var(--bg); }
         </g>
         <g data-graph-role="automatic-crossover" style="--step:2">
           <path data-graph-role="automatic-crossover-underlay" d="M 572 332 L 658 332" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="intake-email" data-edge-to="process-invoice" data-edge-label="new PDFs" data-edge-key="2" data-edge-id="each-pdf" data-composition-points="572,332;658,332" data-composition-crossover="halo" data-composition-independent="true" d="M 572 332 L 658 332" class="a-emphasis" data-animate="edge" style="--step: 2;" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
+          <path data-edge-from="intake-email" data-edge-to="process-invoice" data-edge-label="new PDFs, ZIPs" data-edge-key="2" data-edge-id="each-pdf" data-composition-points="572,332;658,332" data-composition-crossover="halo" data-composition-independent="true" d="M 572 332 L 658 332" class="a-emphasis" data-animate="edge" style="--step: 2;" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:3">
           <path data-graph-role="automatic-crossover-underlay" d="M 778 332 L 864 332" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
@@ -878,7 +878,7 @@ rect.c-bg-rect { fill: var(--bg); }
         </g>
         <g data-graph-role="automatic-crossover" style="--step:9">
           <path data-graph-role="automatic-crossover-underlay" d="M 725 300 L 725 164" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="process-invoice" data-edge-to="drive" data-edge-label="upload PDF" data-edge-key="9" data-edge-id="upload" data-composition-points="725,300;725,164" data-composition-crossover="halo" data-composition-independent="true" d="M 725 300 L 725 164" class="a-default" data-animate="edge" style="--step: 9;" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+          <path data-edge-from="process-invoice" data-edge-to="drive" data-edge-label="upload file" data-edge-key="9" data-edge-id="upload" data-composition-points="725,300;725,164" data-composition-crossover="halo" data-composition-independent="true" d="M 725 300 L 725 164" class="a-default" data-animate="edge" style="--step: 9;" stroke-width="1.5" marker-end="url(#arrowhead)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:10">
           <path data-graph-role="automatic-crossover-underlay" d="M 739 300 L 739 240 Q 739 232 747 232 L 916 232 Q 924 232 924 224 L 924 164" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
@@ -942,8 +942,8 @@ rect.c-bg-rect { fill: var(--bg); }
         </g>
 
         <!-- Components -->
-        <g id="node-gmail" data-node-id="gmail" data-node-label="Gmail" tabindex="0" role="button" aria-label="Focus Gmail, labeled PDF mail, Architecture component" aria-pressed="false" data-node-kind="external" data-node-sublabel="labeled PDF mail" data-node-context="Architecture component">
-          <title>Gmail · labeled PDF mail · Architecture component</title>
+        <g id="node-gmail" data-node-id="gmail" data-node-label="Gmail" tabindex="0" role="button" aria-label="Focus Gmail, labeled PDF or ZIP mail, Architecture component" aria-pressed="false" data-node-kind="external" data-node-sublabel="labeled PDF or ZIP mail" data-node-context="Architecture component">
+          <title>Gmail · labeled PDF or ZIP mail · Architecture component</title>
           <rect x="40" y="300" width="120" height="64" rx="8" class="c-mask"/>
           <rect x="40" y="300" width="120" height="64" rx="8" class="c-external" data-animate="node" style="--step: 0; --flow-node-name: archify-relay-node-3;" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="external" class="semantic-sigil s-external" transform="translate(46 306) scale(0.6875)">
@@ -951,7 +951,7 @@ rect.c-bg-rect { fill: var(--bg); }
             <path d="M8 2.5h5.5V8M13.5 2.5 7.5 8.5"/>
           </g>
           <text data-node-label="" x="100" y="330" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Gmail</text>
-        <text x="100" y="346" class="t-muted" font-size="9" text-anchor="middle">labeled PDF mail</text>
+        <text x="100" y="346" class="t-muted" font-size="8.1" text-anchor="middle">labeled PDF or ZIP mail</text>
         </g>
 
         <g id="node-gmail-entry" data-node-id="gmail-entry" data-node-label="gmail-entry" tabindex="0" role="button" aria-label="Focus gmail-entry, polls every minute, Architecture component" aria-pressed="false" data-node-kind="backend" data-node-sublabel="polls every minute" data-node-context="Architecture component">
@@ -976,15 +976,15 @@ rect.c-bg-rect { fill: var(--bg); }
         <text x="512" y="346" class="t-muted" font-size="9" text-anchor="middle">config check · gate</text>
         </g>
 
-        <g id="node-process-invoice" data-node-id="process-invoice" data-node-label="process-invoice" tabindex="0" role="button" aria-label="Focus process-invoice, screen · save · file, Architecture component" aria-pressed="false" data-node-kind="backend" data-node-sublabel="screen · save · file" data-node-context="Architecture component">
-          <title>process-invoice · screen · save · file · Architecture component</title>
+        <g id="node-process-invoice" data-node-id="process-invoice" data-node-label="process-invoice" tabindex="0" role="button" aria-label="Focus process-invoice, unzip · screen · save, Architecture component" aria-pressed="false" data-node-kind="backend" data-node-sublabel="unzip · screen · save" data-node-context="Architecture component">
+          <title>process-invoice · unzip · screen · save · Architecture component</title>
           <rect x="658" y="300" width="120" height="64" rx="8" class="c-mask"/>
           <rect x="658" y="300" width="120" height="64" rx="8" class="c-backend" data-animate="node" style="--step: 3; --flow-node-name: archify-relay-node-5;" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(664 306) scale(0.6875)">
             <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
           </g>
           <text data-node-label="" x="718" y="330" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">process-invoice</text>
-        <text x="718" y="346" class="t-muted" font-size="9" text-anchor="middle">screen · save · file</text>
+        <text x="718" y="346" class="t-muted" font-size="8.8" text-anchor="middle">unzip · screen · save</text>
         </g>
 
         <g id="node-extract-invoice" data-node-id="extract-invoice" data-node-label="extract-invoice" tabindex="0" role="button" aria-label="Focus extract-invoice, text path · PDF path, Architecture component" aria-pressed="false" data-node-kind="backend" data-node-sublabel="text path · PDF path" data-node-context="Architecture component">
@@ -1015,8 +1015,8 @@ rect.c-bg-rect { fill: var(--bg); }
         <text x="1130" y="346" class="t-muted" font-size="9" text-anchor="middle">Haiku · Sonnet 5.5</text>
         </g>
 
-        <g id="node-drive" data-node-id="drive" data-node-label="Google Drive" tabindex="0" role="button" aria-label="Focus Google Drive, PDF by year/month, Architecture component" aria-pressed="false" data-node-kind="external" data-node-sublabel="PDF by year/month" data-node-context="Architecture component">
-          <title>Google Drive · PDF by year/month · Architecture component</title>
+        <g id="node-drive" data-node-id="drive" data-node-label="Google Drive" tabindex="0" role="button" aria-label="Focus Google Drive, files by year/month, Architecture component" aria-pressed="false" data-node-kind="external" data-node-sublabel="files by year/month" data-node-context="Architecture component">
+          <title>Google Drive · files by year/month · Architecture component</title>
           <rect x="658" y="100" width="120" height="64" rx="8" class="c-mask"/>
           <rect x="658" y="100" width="120" height="64" rx="8" class="c-external" data-animate="node" style="--step: 10; --flow-node-name: archify-relay-node-7;" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="external" class="semantic-sigil s-external" transform="translate(664 106) scale(0.6875)">
@@ -1024,7 +1024,7 @@ rect.c-bg-rect { fill: var(--bg); }
             <path d="M8 2.5h5.5V8M13.5 2.5 7.5 8.5"/>
           </g>
           <text data-node-label="" x="718" y="130" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Google Drive</text>
-        <text x="718" y="146" class="t-muted" font-size="9" text-anchor="middle">PDF by year/month</text>
+        <text x="718" y="146" class="t-muted" font-size="9" text-anchor="middle">files by year/month</text>
         </g>
 
         <g id="node-sheets" data-node-id="sheets" data-node-label="Google Sheets" tabindex="0" role="button" aria-label="Focus Google Sheets, team view, Architecture component" aria-pressed="false" data-node-kind="external" data-node-sublabel="team view" data-node-context="Architecture component">
@@ -1131,9 +1131,9 @@ rect.c-bg-rect { fill: var(--bg); }
           <rect x="380" y="312" width="58" height="14" rx="3" class="c-mask"/>
           <text x="409" y="322" class="t-edge-emphasis" font-size="8" text-anchor="middle">whole poll</text>
         </g>
-        <g data-edge-from="intake-email" data-edge-to="process-invoice" data-edge-label="new PDFs" data-edge-key="2" data-edge-id="each-pdf">
-          <rect x="590.8" y="312" width="48.4" height="14" rx="3" class="c-mask"/>
-          <text x="615" y="322" class="t-edge-emphasis" font-size="8" text-anchor="middle">new PDFs</text>
+        <g data-edge-from="intake-email" data-edge-to="process-invoice" data-edge-label="new PDFs, ZIPs" data-edge-key="2" data-edge-id="each-pdf">
+          <rect x="576.4" y="312" width="77.2" height="14" rx="3" class="c-mask"/>
+          <text x="615" y="322" class="t-edge-emphasis" font-size="8" text-anchor="middle">new PDFs, ZIPs</text>
         </g>
         <g data-edge-from="process-invoice" data-edge-to="extract-invoice" data-edge-label="1-2 calls" data-edge-key="3" data-edge-id="extract">
           <rect x="794.4" y="312" width="53.199999999999996" height="14" rx="3" class="c-mask"/>
@@ -1159,9 +1159,9 @@ rect.c-bg-rect { fill: var(--bg); }
           <rect x="579.9" y="412" width="77.2" height="14" rx="3" class="c-mask"/>
           <text x="618.5" y="422" class="t-edge-default" font-size="8" text-anchor="middle">save · outcome</text>
         </g>
-        <g data-edge-from="process-invoice" data-edge-to="drive" data-edge-label="upload PDF" data-edge-key="9" data-edge-id="upload">
-          <rect x="696" y="190" width="58" height="14" rx="3" class="c-mask"/>
-          <text x="725" y="200" class="t-edge-default" font-size="8" text-anchor="middle">upload PDF</text>
+        <g data-edge-from="process-invoice" data-edge-to="drive" data-edge-label="upload file" data-edge-key="9" data-edge-id="upload">
+          <rect x="693.6" y="190" width="62.8" height="14" rx="3" class="c-mask"/>
+          <text x="725" y="200" class="t-edge-default" font-size="8" text-anchor="middle">upload file</text>
         </g>
         <g data-edge-from="process-invoice" data-edge-to="sheets" data-edge-label="rows by key" data-edge-key="10" data-edge-id="rows">
           <rect x="800.1" y="212" width="62.8" height="14" rx="3" class="c-mask"/>
