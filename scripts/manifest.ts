@@ -161,10 +161,23 @@ export const CODE_NODES: readonly CodeNodeEntry[] = [
   },
   {
     file: 'intake-email.json',
-    node: 'Mark as PDF',
-    source: 'src/nodes/mark-as-pdf.ts',
-    why: "rewrites the attachment's binary MIME type, which no native node can change",
+    node: 'Classify attachment',
+    source: 'src/nodes/classify-attachment.ts',
+    why: "sorts the attachment into a PDF, a ZIP or other and rewrites its binary MIME type and extension, which no native node can change",
     perItem: true,
+  },
+  {
+    file: 'process-invoice.json',
+    node: 'Find DIAN files',
+    source: 'src/nodes/find-dian-files.ts',
+    why: "names the unzipped binaries by their file name and type, which the binary keys alone don't carry",
+    perItem: true,
+  },
+  {
+    file: 'process-invoice.json',
+    node: 'Read DIAN invoice',
+    source: 'src/nodes/read-dian-invoice.ts',
+    why: 'parses the DIAN XML and the invoice embedded in it as text, which needs two XML reads, and applies the same tested rules as a model reply',
   },
   {
     file: 'daily-summary.json',
@@ -192,6 +205,7 @@ export const TEXT_PARAMS: readonly TextParamEntry[] = [
   { file: 'process-invoice.json', node: 'Record outcome', parameter: 'query', source: 'db/queries/record-outcome.sql' },
   { file: 'process-invoice.json', node: 'Record AI cost', parameter: 'query', source: 'db/queries/record-cost.sql' },
   { file: 'intake-email.json', node: 'Record event', parameter: 'query', source: 'db/queries/record-event.sql' },
+  { file: 'intake-email.json', node: 'Record unsupported attachment', parameter: 'query', source: 'db/queries/record-unsupported.sql' },
   { file: 'daily-summary.json', node: 'Query summary', parameter: 'query', source: 'db/queries/daily-summary.sql' },
   { file: 'approve-invoice.json', node: 'Save approval', parameter: 'query', source: 'db/queries/approve-invoice.sql' },
 ];

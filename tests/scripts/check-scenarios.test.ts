@@ -3,7 +3,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
 import type { NormalizedInvoice } from '../../src/lib/invoice.ts';
-import { compareScenario, loadExpectedSamples, parseSince, type ScenarioRow } from '../../scripts/check-scenarios.ts';
+import { compareScenario, expectedPathOf, loadExpectedSamples, parseSince, type ScenarioRow } from '../../scripts/check-scenarios.ts';
+import { dianExpectations } from '../../scripts/lib/dian-samples.ts';
 import { expectations, type SampleExpectation } from '../../scripts/lib/sample-invoices.ts';
 
 const EXPECTED_1 = expectations('2026-10-30')[0]!;
@@ -59,4 +60,23 @@ test('loadExpectedSamples reads the expectations from the committed file, not fr
   } finally {
     rmSync(dir, { recursive: true });
   }
+});
+
+// samples/dian/ grades through the same compare: pnpm run scenarios -- --expected samples/dian/expected.json.
+test('--expected names another expectations file; the default stays samples/expected.json', () => {
+  expect(expectedPathOf(['--since', '2026-10-30T15:00:00Z'])).toBe('samples/expected.json');
+  expect(expectedPathOf(['--since', '2026-10-30T15:00:00Z', '--expected', 'samples/dian/expected.json'])).toBe('samples/dian/expected.json');
+  expect(() => expectedPathOf(['--expected'])).toThrow(/--expected/);
+});
+test('a DIAN invoice read from its XML passes on path dian_xml', () => {
+  const dian = dianExpectations('2026-10-31')[0]!;
+  expect(compareScenario(dian, row(dian)).result).toBe('PASS');
+  expect(compareScenario(dian, { ...row(dian), extraction_path: 'text' }).details).toContain('path: expected dian_xml, got text');
+});
+test('an expectation with no Drive file name, such as a ZIP filed under its event id, does not compare it', () => {
+  const noInvoice = dianExpectations('2026-10-31')[4]!;
+  expect(noInvoice.drive_file_name).toBeUndefined();
+  const actual: ScenarioRow = { file_name: noInvoice.file, outcome: 'review', extraction_path: 'none', invoice: null,
+    review_reasons: ['no_invoice_in_zip'], drive_file_name: '2026-10-31_unknown-supplier_msg-x-attachment-0.zip', duplicate_of_file: null };
+  expect(compareScenario(noInvoice, actual).result).toBe('PASS');
 });

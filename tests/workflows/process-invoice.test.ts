@@ -9,11 +9,15 @@ interface MainConnections {
 
 const wf = workflowFile('process-invoice.json');
 
-test('the PDF is re-attached from the trigger before the retry and the upload', () => {
-  for (const merge of ['Attach PDF for retry', 'Attach PDF for Drive']) {
+// Use the document carries the file every later step reads: the PDF as it came, or a ZIP's
+// contents. A ZIP that can't be read is filed whole, so Attach the ZIP takes it from the trigger.
+test('the document is re-attached from Use the document before the retry, the PDF fallback and the upload', () => {
+  for (const merge of ['Attach PDF for retry', 'Attach file for Drive', 'Attach PDF for fallback']) {
     expect(nodeOf(wf, merge).parameters).toMatchObject({ mode: 'combine', combineBy: 'combineByPosition' });
-    expect(sourcesOf(wf, merge, 0)).toEqual(['When called']);
+    expect(sourcesOf(wf, merge, 0)).toEqual(['Use the document']);
   }
+  expect(sourcesOf(wf, 'Attach the ZIP', 0)).toEqual(['When called']);
+  expect(sourcesOf(wf, 'Use the document', 0).sort()).toEqual(['Attach the ZIP', 'Has a file to read?', 'Is ZIP?']);
 });
 test('both attempts call extract-invoice', () => {
   for (const n of ['Extract with default model', 'Retry with stronger model'])
@@ -31,7 +35,8 @@ test('Sheets rows are written by key, not appended blindly', () => {
 test('item rows run before the outcome is recorded', () =>
   expect((nodeOf(wf, 'Split items').position as number[])[1]).toBeLessThan((nodeOf(wf, 'Append invoice row').position as number[])[1] ?? 0));
 test('every path converges on Prepare record', () => expect(sourcesOf(wf, 'Prepare record', 0).sort()).toEqual([
-  'Needs retry?', 'Retry with stronger model', 'Skip: over AI budget', 'Skip: too many pages', 'Skip: unreadable PDF']));
+  'Fall back to the PDF?', 'Needs retry?', 'Retry with stronger model', 'Route the document', 'Skip: over AI budget', 'Skip: too many pages',
+  'Skip: unreadable PDF']));
 
 // Regression-prone wiring that a careless edit could silently invert or that a UI save could
 // quietly reset to its default.
@@ -45,8 +50,8 @@ test('every Postgres node, across workflows, is typeVersion 2.8 or later', () =>
   expect(found.length).toBeGreaterThan(0);
   for (const node of found) expect(node.typeVersion).toBeGreaterThanOrEqual(2.8);
 });
-test('both position merges resolve a field clash in favor of the later input', () => {
-  for (const merge of ['Attach PDF for retry', 'Attach PDF for Drive']) {
+test('every position merge resolves a field clash in favor of the later input', () => {
+  for (const merge of ['Attach PDF for retry', 'Attach file for Drive', 'Attach the ZIP', 'Attach PDF for fallback']) {
     const options = nodeOf(wf, merge).parameters.options as { clashHandling?: { values?: { resolveClash?: string } } };
     expect(options.clashHandling?.values?.resolveClash).toBe('preferLast');
   }
@@ -59,6 +64,9 @@ test('the duplicate, retry, and page-count decisions route true/false to the doc
     'Needs retry?': ['Attach PDF for retry', 'Prepare record'],
     'Too many pages?': ['Skip: too many pages', 'Over AI budget?'],
     'Over AI budget?': ['Skip: over AI budget', 'Extract with default model'],
+    'Is ZIP?': ['Unzip', 'Use the document'],
+    'Has a file to read?': ['Use the document', 'Skip: no invoice in ZIP'],
+    'Fall back to the PDF?': ['Attach PDF for fallback', 'Prepare record'],
   };
   for (const [node, [first, second]] of Object.entries(expected)) {
     const branches = connections[node]!.main;
@@ -96,28 +104,39 @@ test('a duplicate looks up its original in a new statement before the comparison
   expect(lookup).toMatchObject({ type: 'n8n-nodes-base.postgres', typeVersion: 2.8, retryOnFail: true, maxTries: 3, waitBetweenTries: 1000 });
   const queryReplacement = (lookup.parameters.options as { queryReplacement: string }).queryReplacement;
   expect(evaluateSegments(queryReplacement, {
-    nodes: { 'Prepare record': { invoice: { supplier_tax_id: '9013845522', invoice_number: 'BE-2041' } } },
-  })).toEqual(['9013845522', 'BE-2041']);
+    nodes: { 'Prepare record': { invoice: { supplier_tax_id: '9013845522', invoice_number: 'BE-2041' }, cufe: null }, 'Save invoice': { cufe_conflict: false } },
+  })).toEqual(['9013845522', 'BE-2041', null]);
+  const dian = { 'Prepare record': { invoice: { supplier_tax_id: '9003731154', invoice_number: 'CEV1187' }, cufe: 'ab12' } };
+  expect(evaluateSegments(queryReplacement, { nodes: { ...dian, 'Save invoice': { cufe_conflict: false } } })[2]).toBe('ab12');
+  // A CUFE another invoice holds under another key was dropped from the save, so the lookup goes by the key alone.
+  expect(evaluateSegments(queryReplacement, { nodes: { ...dian, 'Save invoice': { cufe_conflict: true } } })[2]).toBe('');
 });
 
 describe('Is duplicate conflicting?', () => {
   const conditions = () => (nodeOf(wf, 'Is duplicate conflicting?').parameters.conditions as { conditions: { leftValue: string }[] })
     .conditions.map((c) => c.leftValue);
-  const PREPARED = { invoice: { total: 2082500, issue_date: '2026-10-03' } };
+  const PREPARED = { invoice: { supplier_tax_id: '9013845522', invoice_number: 'BE-2041', total: 2082500, issue_date: '2026-10-03' } };
+  const KEY = { supplier_tax_id: '9013845522', invoice_number: 'BE-2041' };
   const conflicting = (original: Record<string, unknown>) =>
     conditions().some((leftValue) => evaluateExpression(leftValue, { nodes: { 'Look up the original': original, 'Prepare record': PREPARED } }) === true);
 
   // A genuine re-send, or a copy that raced the original in the same poll: the lookup runs after
   // the race, so it sees the winner's committed row and the values agree.
   test('a duplicate, racing or not, with a matching total and date is not conflicting', () =>
-    expect(conflicting({ id: '7', total: '2082500.00', issue_date: '2026-10-03' })).toBe(false));
+    expect(conflicting({ id: '7', ...KEY, total: '2082500.00', issue_date: '2026-10-03' })).toBe(false));
   test('a duplicate, racing or not, with a different total or issue date is conflicting', () => {
-    expect(conflicting({ id: '7', total: '3082500.00', issue_date: '2026-10-03' })).toBe(true);
-    expect(conflicting({ id: '7', total: '2082500.00', issue_date: '2026-10-04' })).toBe(true);
+    expect(conflicting({ id: '7', ...KEY, total: '3082500.00', issue_date: '2026-10-03' })).toBe(true);
+    expect(conflicting({ id: '7', ...KEY, total: '2082500.00', issue_date: '2026-10-04' })).toBe(true);
+  });
+  // A CUFE match alone is not a duplicate: an original found by its CUFE must also hold the same
+  // supplier NIT and invoice number, or a forged CUFE could suppress a genuine invoice.
+  test('an original found by its CUFE under another supplier NIT or invoice number is conflicting', () => {
+    expect(conflicting({ id: '7', ...KEY, invoice_number: 'BE-9999', total: '2082500.00', issue_date: '2026-10-03' })).toBe(true);
+    expect(conflicting({ id: '7', ...KEY, supplier_tax_id: '9001112223', total: '2082500.00', issue_date: '2026-10-03' })).toBe(true);
   });
   // Fail closed: a duplicate whose original can't be read back goes to a person, never to Duplicate.
   test('a duplicate whose original is not found is conflicting', () =>
-    expect(conflicting({ id: null, total: null, issue_date: null })).toBe(true));
+    expect(conflicting({ id: null, supplier_tax_id: null, invoice_number: null, total: null, issue_date: null })).toBe(true));
 });
 test('Record duplicate links the original it looked up, or sends an empty id when there was none', () => {
   const queryReplacement = (nodeOf(wf, 'Record duplicate').parameters.options as { queryReplacement: string }).queryReplacement;
@@ -149,14 +168,15 @@ test('the skip reason names which limit was exceeded', () => {
   expect(skipReason).toContain('too_many_pages');
   expect(skipReason).toContain('too_much_text');
 });
-test('Save invoice binds the record\'s cost as the thirteenth value', () => {
+test('Save invoice binds the record\'s cost as the thirteenth value and its CUFE as the fourteenth', () => {
   const queryReplacement = (nodeOf(wf, 'Save invoice').parameters.options as { queryReplacement: string }).queryReplacement;
   const values = evaluateSegments(queryReplacement, {
-    json: { event_id: 'm1:attachment_0', received_at: 't', status: 'ok', reasons: [], path: 'text', model: 'm', attempt: 1, invoice: {}, raw: {}, file: { name: 'f', folder: 'g' }, cost_usd: 0.0125 },
+    json: { event_id: 'm1:attachment_0', received_at: 't', status: 'ok', reasons: [], path: 'dian_xml', model: null, attempt: 0, invoice: {}, raw: {}, file: { name: 'f', folder: 'g' }, cost_usd: 0, cufe: 'ab12' },
     nodes: { 'When called': { message_id: 'm1' } },
   });
-  expect(values).toHaveLength(13);
-  expect(values[12]).toBe(0.0125);
+  expect(values).toHaveLength(14);
+  expect(values[12]).toBe(0);
+  expect(values[13]).toBe('ab12');
 });
 const leftOf = (node: string) => (nodeOf(wf, node).parameters.conditions as { conditions: { leftValue: string }[] }).conditions[0]!.leftValue;
 const calledWith = (ai_spent_usd: number, daily_budget_usd = 2) =>
@@ -287,4 +307,125 @@ describe("Extract with default model's path", () => {
   });
   test("whitespace doesn't count toward the text path", () => expect(route('x'.repeat(99) + ' '.repeat(500) + '\n\t')).toBe('vision'));
   test('accented characters count as text', () => expect(route('í'.repeat(100))).toBe('text'));
+});
+
+describe('a ZIP attachment (a DIAN e-invoice)', () => {
+  const connections = () => wf.connections as Record<string, MainConnections>;
+  const assignmentsOf = (name: string) => (nodeOf(wf, name).parameters.assignments as { assignments: { name: string; value: unknown }[] }).assignments;
+
+  test('When called takes the attachment kind, and only a zip goes to Unzip', () => {
+    const inputs = (nodeOf(wf, 'When called').parameters.workflowInputs as { values: { name: string; type: string }[] }).values;
+    expect(inputs).toContainEqual({ name: 'kind', type: 'string' });
+    expect(sourcesOf(wf, 'Is ZIP?', 0)).toEqual(['When called']);
+    for (const [kind, zip] of [['zip', true], ['pdf', false], [undefined, false]] as const) {
+      expect(evaluateExpression(leftOf('Is ZIP?'), { json: { kind } }), String(kind)).toBe(zip);
+    }
+  });
+
+  test('Unzip decompresses the attachment, and a ZIP it cannot open goes to review as unreadable_zip', () => {
+    expect(nodeOf(wf, 'Unzip')).toMatchObject({
+      // 1.1 is the newest Compression version n8n 2.45.7 ships; its decompress takes the same parameters.
+      type: 'n8n-nodes-base.compression', typeVersion: 1.1, onError: 'continueErrorOutput',
+      parameters: { operation: 'decompress', binaryPropertyName: '={{ $json.binary_key }}', outputPrefix: 'file_' },
+    });
+    expect(connections().Unzip!.main[0]!.map((c) => c.node)).toEqual(['Find DIAN files']);
+    expect(connections().Unzip!.main[1]!.map((c) => c.node)).toEqual(['Skip: unreadable ZIP']);
+    expect(nodeOf(wf, 'Find DIAN files')).toMatchObject({ type: 'n8n-nodes-base.code', parameters: { mode: 'runOnceForEachItem' } });
+  });
+
+  test('a ZIP with neither an XML nor a PDF, and one that cannot be opened, are filed whole for review', () => {
+    for (const [skip, reason] of [['Skip: unreadable ZIP', 'unreadable_zip'], ['Skip: no invoice in ZIP', 'no_invoice_in_zip']] as const) {
+      const byName = Object.fromEntries(assignmentsOf(skip).map((a) => [a.name, a.value]));
+      expect(byName).toEqual({
+        skip_reason: reason, file_ext: 'zip',
+        event_id: "={{ $('When called').first().json.event_id }}", received_at: "={{ $('When called').first().json.received_at }}",
+      });
+      expect(connections()[skip]!.main[0]!).toEqual([{ node: 'Attach the ZIP', type: 'main', index: 1 }]);
+    }
+    expect(connections()['Attach the ZIP']!.main[0]!.map((c) => c.node)).toEqual(['Use the document']);
+  });
+
+  test('Has a file to read? is true when the ZIP holds an XML or a PDF', () => {
+    const has = (xml_key: string, pdf_key: string) => evaluateExpression(leftOf('Has a file to read?'), { json: { xml_key, pdf_key } });
+    expect(has('file_0', 'file_1')).toBe(true);
+    expect(has('file_0', '')).toBe(true);
+    expect(has('', 'file_0')).toBe(true);
+    expect(has('', '')).toBe(false);
+  });
+
+  describe('Route the document', () => {
+    const rules = () => (nodeOf(wf, 'Route the document').parameters.rules as { values: { conditions: { conditions: { leftValue: string }[] } }[] }).values;
+    const route = (json: Record<string, unknown>): number => {
+      const index = rules().findIndex((rule) => evaluateExpression(rule.conditions.conditions[0]!.leftValue, { json }) !== '');
+      return index === -1 ? rules().length : index;
+    };
+    test('a skip goes to Prepare record, an XML to Read XML, and anything else (a PDF) to Extract text', () => {
+      expect(connections()['Route the document']!.main.map((branch) => branch.map((c) => c.node))).toEqual([['Prepare record'], ['Read XML'], ['Extract text']]);
+      expect(nodeOf(wf, 'Route the document').parameters.options).toMatchObject({ fallbackOutput: 'extra' });
+      expect(route({ skip_reason: 'unreadable_zip', binary_key: 'attachment_0' })).toBe(0);
+      expect(route({ xml_key: 'file_0', pdf_key: 'file_1' })).toBe(1);
+      expect(route({ xml_key: '', pdf_key: 'file_0' })).toBe(2);
+      expect(route({ binary_key: 'attachment_0', kind: 'pdf' })).toBe(2);
+    });
+  });
+
+  test('Read XML reads the XML as text, keeping the PDF, and Describe the DIAN XML hands Read DIAN invoice its whole input', () => {
+    expect(nodeOf(wf, 'Read XML')).toMatchObject({
+      type: 'n8n-nodes-base.extractFromFile', typeVersion: 1.2,
+      parameters: { operation: 'text', binaryPropertyName: '={{ $json.xml_key }}', destinationKey: 'xml', options: { keepSource: 'both' } },
+    });
+    // Read PDF text feeds it from both its outputs; see the next test.
+    expect([...new Set(sourcesOf(wf, 'Describe the DIAN XML', 0))].sort()).toEqual(['Has a PDF to compare?', 'Read PDF text']);
+    expect(sourcesOf(wf, 'Read DIAN invoice', 0)).toEqual(['Describe the DIAN XML']);
+    const byName = Object.fromEntries(assignmentsOf('Describe the DIAN XML').map((a) => [a.name, a.value]));
+    expect(byName).toEqual({
+      xml: "={{ $('Read XML').first().json.xml }}",
+      event_id: "={{ $('When called').first().json.event_id }}",
+      received_at: "={{ $('When called').first().json.received_at }}",
+      rules: "={{ $('When called').first().json.config.validation }}",
+      today: '={{ $now.toISODate() }}',
+      pdf_key: "={{ $('Use the document').first().json.pdf_key }}",
+      pdf_text: "={{ $json.text ?? '' }}",
+    });
+  });
+
+  // Nothing verifies the XML's signature, so the ZIP's PDF is read too, and Read DIAN invoice
+  // checks the XML's number, NIT and total against its text layer.
+  test("the ZIP's PDF text is read for the cross-check, and a PDF that can't be read still reaches it, as no text", () => {
+    expect(sourcesOf(wf, 'Has a PDF to compare?', 0)).toEqual(['Read XML']);
+    expect(evaluateExpression(leftOf('Has a PDF to compare?'), { json: { pdf_key: 'file_1' } })).toBe(true);
+    expect(evaluateExpression(leftOf('Has a PDF to compare?'), { json: { pdf_key: '' } })).toBe(false);
+    expect(connections()['Has a PDF to compare?']!.main.map((branch) => branch.map((c) => c.node))).toEqual([['Read PDF text'], ['Describe the DIAN XML']]);
+    expect(nodeOf(wf, 'Read PDF text')).toMatchObject({
+      type: 'n8n-nodes-base.extractFromFile', typeVersion: 1.2, onError: 'continueErrorOutput',
+      parameters: { operation: 'pdf', binaryPropertyName: '={{ $json.pdf_key }}', options: { joinPages: true, keepSource: 'json' } },
+    });
+    expect(connections()['Read PDF text']!.main.map((branch) => branch.map((c) => c.node))).toEqual([['Describe the DIAN XML'], ['Describe the DIAN XML']]);
+    const pdfText = assignmentsOf('Describe the DIAN XML').find((a) => a.name === 'pdf_text')!.value as string;
+    expect(evaluateExpression(pdfText, { json: { text: 'Total $ 1.656.480' } })).toBe('Total $ 1.656.480');
+    expect(evaluateExpression(pdfText, { json: { error: 'Invalid PDF structure' } })).toBe('');
+  });
+
+  test('Fall back to the PDF? sends a fallback back to Extract text with the ZIP\'s PDF attached', () => {
+    expect(evaluateExpression(leftOf('Fall back to the PDF?'), { json: { fallback: 'pdf' } })).toBe(true);
+    expect(evaluateExpression(leftOf('Fall back to the PDF?'), { json: { status: 'ok', path: 'dian_xml' } })).toBe(false);
+    expect(connections()['Attach PDF for fallback']!.main[0]!.map((c) => c.node)).toEqual(['Extract text']);
+    expect(sourcesOf(wf, 'Extract text', 0).sort()).toEqual(['Attach PDF for fallback', 'Route the document']);
+  });
+
+  // The XML path costs nothing: from Read XML, the only way to a model call is the PDF fallback.
+  test('a DIAN invoice read from its XML reaches no AI node, no budget gate and no cost record', () => {
+    const reachable = (from: string, blocked: ReadonlySet<string>, seen = new Set<string>()): Set<string> => {
+      if (seen.has(from) || blocked.has(from)) return seen;
+      seen.add(from);
+      const byType = (wf.connections as Record<string, Record<string, { node: string }[][]>>)[from] ?? {};
+      for (const branches of Object.values(byType)) for (const branch of branches) for (const c of branch) reachable(c.node, blocked, seen);
+      return seen;
+    };
+    const downstream = reachable('Read XML', new Set(['Attach PDF for fallback']));
+    for (const node of ['Over AI budget?', 'Extract with default model', 'Record AI cost', 'Needs retry?', 'Retry with stronger model']) {
+      expect(downstream.has(node), node).toBe(false);
+    }
+    expect(downstream.has('Save invoice')).toBe(true);
+  });
 });

@@ -21,3 +21,6 @@ test.each([
 test('without an issue date, the received date is taken in Bogota', () =>
   expect(invoiceFileName({ ...base, received_at: '2026-10-31T03:30:00Z', issue_date: null, supplier: 'Bolsamar Empaques S.A.S.', invoice_number: 'BE-2041' }))
     .toEqual({ name: '2026-10-30_bolsamar-empaques-sas_be-2041.pdf', folder: '2026/10' }));
+test.each(['xml', 'zip'] as const)('a DIAN %s is filed under its own extension', (extension) =>
+  expect(invoiceFileName({ ...base, issue_date: '2026-10-05', supplier: 'Vidrimar Envases S.A.S.', invoice_number: 'CEV1187', extension }))
+    .toEqual({ name: `2026-10-05_vidrimar-envases-sas_cev1187.${extension}`, folder: '2026/10' }));

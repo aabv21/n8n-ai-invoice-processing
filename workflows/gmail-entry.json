@@ -23,7 +23,7 @@
           ]
         },
         "filters": {
-          "q": "label:invoices has:attachment filename:pdf -label:processed -label:review -label:duplicate",
+          "q": "label:invoices has:attachment {filename:pdf filename:zip} -label:processed -label:review -label:duplicate",
           "readStatus": "both"
         },
         "options": {
@@ -72,7 +72,7 @@
       "parameters": {
         "width": 760,
         "height": 150,
-        "content": "## Poll\nPolls Gmail every minute for labeled mail with a PDF attachment, then hands every item from the poll to Intake email in one call. A poll can hold several emails; Intake email splits them into one item per attachment on its own."
+        "content": "## Poll\nPolls Gmail every minute for labeled mail with a PDF or ZIP attachment (a DIAN e-invoice arrives as a ZIP), then hands every item from the poll to Intake email in one call. A poll can hold several emails; Intake email splits them into one item per attachment on its own."
       }
     },
     {

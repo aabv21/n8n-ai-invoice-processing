@@ -9,7 +9,7 @@
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.3,
       "position": [
-        -320,
+        -2080,
         460
       ],
       "parameters": {
@@ -43,6 +43,10 @@
             {
               "name": "ai_spent_usd",
               "type": "number"
+            },
+            {
+              "name": "kind",
+              "type": "string"
             }
           ]
         }
@@ -529,7 +533,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// Why Code: turns every extraction outcome into one record and builds the Drive file name. Generated from src/nodes/prepare-record.ts by pnpm run build:workflows; edit the source.\n\"use strict\";\nvar __node = (() => {\n  var __defProp = (obj, key, desc) => { obj[key] = desc && \"get\" in desc ? desc.get() : desc.value; return obj; };\n  var __getOwnPropDesc = Object.getOwnPropertyDescriptor;\n  var __getOwnPropNames = Object.getOwnPropertyNames;\n  var __hasOwnProp = Object.prototype.hasOwnProperty;\n  var __export = (target, all) => {\n    for (var name in all)\n      __defProp(target, name, { get: all[name], enumerable: true });\n  };\n  var __copyProps = (to, from, except, desc) => {\n    if (from && typeof from === \"object\" || typeof from === \"function\") {\n      for (let key of __getOwnPropNames(from))\n        if (!__hasOwnProp.call(to, key) && key !== except)\n          __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });\n    }\n    return to;\n  };\n  var __toCommonJS = (mod) => __copyProps(__defProp({}, \"__esModule\", { value: true }), mod);\n\n  // src/nodes/prepare-record.ts\n  var prepare_record_exports = {};\n  __export(prepare_record_exports, {\n    run: () => run\n  });\n\n  // src/lib/invoice.ts\n  var EMPTY_INVOICE = {\n    supplier: null,\n    supplier_tax_id: null,\n    invoice_number: null,\n    issue_date: null,\n    due_date: null,\n    currency: null,\n    subtotal: null,\n    tax: null,\n    total: null,\n    line_items: [],\n    confidence: null\n  };\n\n  // src/lib/util.ts\n  var DATE_RE = /^\\d{4}-\\d{2}-\\d{2}$/;\n  var MIN_YEAR = 1900;\n  var MAX_YEAR = 2100;\n  function isValidIsoDate(iso) {\n    if (!DATE_RE.test(iso)) return false;\n    const year = Number(iso.slice(0, 4));\n    const month = Number(iso.slice(5, 7));\n    const day = Number(iso.slice(8, 10));\n    if (year < MIN_YEAR || year > MAX_YEAR) return false;\n    return DateTime.fromObject({ year, month, day }).isValid;\n  }\n  function emptyInvoice() {\n    return { ...EMPTY_INVOICE, line_items: [] };\n  }\n\n  // src/lib/file-name.ts\n  var SUPPLIER_SLUG_MAX = 40;\n  var NUMBER_SLUG_MAX = 30;\n  function slug(text) {\n    return text.replace(/['.]/g, \"\").normalize(\"NFKD\").replace(/\\p{M}/gu, \"\").toLowerCase().replace(/[^a-z0-9]+/g, \"-\").replace(/^-+|-+$/g, \"\");\n  }\n  function cutSlug(text, max) {\n    return slug(text).slice(0, max).replace(/^-+|-+$/g, \"\");\n  }\n  function invoiceFileName(input) {\n    const date = input.issue_date !== null && isValidIsoDate(input.issue_date) ? input.issue_date : DateTime.fromISO(input.received_at, { zone: \"utc\" }).setZone(\"America/Bogota\").toISODate();\n    if (date === null) throw new Error(`received_at is not a valid timestamp: ${input.received_at}`);\n    const supplierSlug = cutSlug(input.supplier ?? \"\", SUPPLIER_SLUG_MAX) || \"unknown-supplier\";\n    const numberSlug = cutSlug(input.invoice_number ?? \"\", NUMBER_SLUG_MAX) || `msg-${slug(input.event_id)}`;\n    const folder = `${date.slice(0, 4)}/${date.slice(5, 7)}`;\n    return { name: `${date}_${supplierSlug}_${numberSlug}.pdf`, folder };\n  }\n\n  // src/nodes/prepare-record.ts\n  function isSkip(input) {\n    return \"skip_reason\" in input;\n  }\n  function run(input) {\n    const record = isSkip(input) ? {\n      status: \"review\",\n      reasons: [input.skip_reason],\n      retry: false,\n      invoice: emptyInvoice(),\n      raw: null,\n      event_id: input.event_id,\n      received_at: input.received_at,\n      path: \"none\",\n      model: null,\n      attempt: 0,\n      cost_usd: 0\n    } : input;\n    const file = invoiceFileName({\n      issue_date: record.invoice.issue_date,\n      supplier: record.invoice.supplier,\n      invoice_number: record.invoice.invoice_number,\n      received_at: record.received_at,\n      event_id: record.event_id\n    });\n    return { ...record, file };\n  }\n  return __toCommonJS(prepare_record_exports);\n})();\nreturn [{ json: __node.run($input.first().json) }];\n"
+        "jsCode": "// Why Code: turns every extraction outcome into one record and builds the Drive file name. Generated from src/nodes/prepare-record.ts by pnpm run build:workflows; edit the source.\n\"use strict\";\nvar __node = (() => {\n  var __defProp = (obj, key, desc) => { obj[key] = desc && \"get\" in desc ? desc.get() : desc.value; return obj; };\n  var __getOwnPropDesc = Object.getOwnPropertyDescriptor;\n  var __getOwnPropNames = Object.getOwnPropertyNames;\n  var __hasOwnProp = Object.prototype.hasOwnProperty;\n  var __export = (target, all) => {\n    for (var name in all)\n      __defProp(target, name, { get: all[name], enumerable: true });\n  };\n  var __copyProps = (to, from, except, desc) => {\n    if (from && typeof from === \"object\" || typeof from === \"function\") {\n      for (let key of __getOwnPropNames(from))\n        if (!__hasOwnProp.call(to, key) && key !== except)\n          __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });\n    }\n    return to;\n  };\n  var __toCommonJS = (mod) => __copyProps(__defProp({}, \"__esModule\", { value: true }), mod);\n\n  // src/nodes/prepare-record.ts\n  var prepare_record_exports = {};\n  __export(prepare_record_exports, {\n    run: () => run\n  });\n\n  // src/lib/invoice.ts\n  var EMPTY_INVOICE = {\n    supplier: null,\n    supplier_tax_id: null,\n    invoice_number: null,\n    issue_date: null,\n    due_date: null,\n    currency: null,\n    subtotal: null,\n    tax: null,\n    total: null,\n    line_items: [],\n    confidence: null\n  };\n\n  // src/lib/util.ts\n  var DATE_RE = /^\\d{4}-\\d{2}-\\d{2}$/;\n  var MIN_YEAR = 1900;\n  var MAX_YEAR = 2100;\n  function isValidIsoDate(iso) {\n    if (!DATE_RE.test(iso)) return false;\n    const year = Number(iso.slice(0, 4));\n    const month = Number(iso.slice(5, 7));\n    const day = Number(iso.slice(8, 10));\n    if (year < MIN_YEAR || year > MAX_YEAR) return false;\n    return DateTime.fromObject({ year, month, day }).isValid;\n  }\n  function emptyInvoice() {\n    return { ...EMPTY_INVOICE, line_items: [] };\n  }\n\n  // src/lib/file-name.ts\n  var SUPPLIER_SLUG_MAX = 40;\n  var NUMBER_SLUG_MAX = 30;\n  function slug(text) {\n    return text.replace(/['.]/g, \"\").normalize(\"NFKD\").replace(/\\p{M}/gu, \"\").toLowerCase().replace(/[^a-z0-9]+/g, \"-\").replace(/^-+|-+$/g, \"\");\n  }\n  function cutSlug(text, max) {\n    return slug(text).slice(0, max).replace(/^-+|-+$/g, \"\");\n  }\n  function invoiceFileName(input) {\n    const date = input.issue_date !== null && isValidIsoDate(input.issue_date) ? input.issue_date : DateTime.fromISO(input.received_at, { zone: \"utc\" }).setZone(\"America/Bogota\").toISODate();\n    if (date === null) throw new Error(`received_at is not a valid timestamp: ${input.received_at}`);\n    const supplierSlug = cutSlug(input.supplier ?? \"\", SUPPLIER_SLUG_MAX) || \"unknown-supplier\";\n    const numberSlug = cutSlug(input.invoice_number ?? \"\", NUMBER_SLUG_MAX) || `msg-${slug(input.event_id)}`;\n    const folder = `${date.slice(0, 4)}/${date.slice(5, 7)}`;\n    return { name: `${date}_${supplierSlug}_${numberSlug}.${input.extension ?? \"pdf\"}`, folder };\n  }\n\n  // src/nodes/prepare-record.ts\n  function isSkip(input) {\n    return \"skip_reason\" in input;\n  }\n  function isDian(input) {\n    return input.path === \"dian_xml\";\n  }\n  function recordOf(input) {\n    if (isSkip(input)) {\n      return {\n        record: {\n          status: \"review\",\n          reasons: [input.skip_reason],\n          retry: false,\n          invoice: emptyInvoice(),\n          raw: null,\n          event_id: input.event_id,\n          received_at: input.received_at,\n          path: \"none\",\n          model: null,\n          attempt: 0,\n          cost_usd: 0,\n          cufe: null\n        },\n        extension: input.file_ext ?? \"pdf\"\n      };\n    }\n    if (isDian(input)) {\n      const { file_ext, ...record } = input;\n      return { record, extension: file_ext };\n    }\n    return { record: { ...input, cufe: null }, extension: \"pdf\" };\n  }\n  function run(input) {\n    const { record, extension } = recordOf(input);\n    const file = invoiceFileName({\n      issue_date: record.invoice.issue_date,\n      supplier: record.invoice.supplier,\n      invoice_number: record.invoice.invoice_number,\n      received_at: record.received_at,\n      event_id: record.event_id,\n      extension\n    });\n    return { ...record, file };\n  }\n  return __toCommonJS(prepare_record_exports);\n})();\nreturn [{ json: __node.run($input.first().json) }];\n"
       }
     },
     {
@@ -547,9 +551,9 @@
       "parameters": {
         "resource": "database",
         "operation": "executeQuery",
-        "query": "-- Saves a checked invoice and its line items once per event. Replaying the same event (a node\n-- retry, or an owner retry from the n8n UI) returns the row it already saved instead of a second\n-- one; a different event claiming the same supplier tax ID and invoice number is reported as a\n-- duplicate of the invoice that already holds that pair, instead of raising a constraint error.\n-- Parameters, in order:\n-- first: event_id (text, the invoice's source_event_id)\n-- second: gmail_message_id (text)\n-- third: received_at (timestamptz)\n-- fourth: status (text: 'ok' | 'review')\n-- fifth: review_reasons (text, a JSON array of reason strings, e.g. '[]' or '[\"totals_mismatch\"]')\n-- sixth: extraction_path (text: 'text' | 'vision' | 'none')\n-- seventh: model (text, nullable)\n-- eighth: attempts (smallint)\n-- ninth: invoice (text, a NormalizedInvoice JSON object, including its line_items array)\n-- tenth: raw_extraction (text, a JSON value, or NULL)\n-- eleventh: drive_file_name (text)\n-- twelfth: drive_folder (text)\n-- thirteenth: ai_cost_usd (numeric, the extraction's AI cost in USD; kept on the event even when the\n--   invoice is a duplicate and no row is inserted)\nWITH replay AS (\n  SELECT id FROM invoices WHERE source_event_id = $1\n),\nfields AS (\n  SELECT *\n  FROM jsonb_to_record($9::jsonb) AS f(\n    supplier text, supplier_tax_id text, invoice_number text,\n    issue_date date, due_date date, currency text,\n    subtotal numeric(18,2), tax numeric(18,2), total numeric(18,2),\n    confidence numeric(4,3)\n  )\n),\ninserted AS (\n  INSERT INTO invoices (\n    source_event_id, gmail_message_id, received_at, status, review_reasons,\n    supplier, supplier_tax_id, invoice_number, issue_date, due_date, currency,\n    subtotal, tax, total, confidence,\n    extraction_path, model, attempts, raw_extraction, drive_file_name, drive_folder\n  )\n  SELECT\n    $1, $2, $3::timestamptz, $4, ARRAY(SELECT jsonb_array_elements_text($5::jsonb)),\n    f.supplier, f.supplier_tax_id, f.invoice_number, f.issue_date, f.due_date, f.currency,\n    f.subtotal, f.tax, f.total, f.confidence,\n    $6, $7, $8::smallint, $10::jsonb, $11, $12\n  FROM fields f\n  WHERE NOT EXISTS (SELECT 1 FROM replay)\n  ON CONFLICT DO NOTHING\n  RETURNING id\n),\n-- A data-modifying CTE runs whether or not the final SELECT reads it, so the cost is kept on a\n-- replay and on a duplicate too. GREATEST: a lower figure never replaces a higher one already saved.\ncost AS (\n  UPDATE processed_events SET ai_cost_usd = GREATEST(ai_cost_usd, $13::numeric)\n  WHERE source = 'gmail' AND event_id = $1\n  RETURNING event_id\n),\nitems AS (\n  INSERT INTO invoice_items (invoice_id, line_no, description, quantity, unit_price, line_total)\n  SELECT inserted.id, li.line_no, li.description, li.quantity, li.unit_price, li.line_total\n  FROM inserted\n  CROSS JOIN LATERAL jsonb_to_recordset($9::jsonb -> 'line_items') AS li(\n    line_no smallint, description text, quantity numeric(14,3), unit_price numeric(18,4), line_total numeric(18,2)\n  )\n  RETURNING invoice_id\n)\nSELECT\n  (replay.id IS NOT NULL OR inserted.id IS NOT NULL) AS saved,\n  COALESCE(replay.id, inserted.id) AS invoice_id,\n  CASE WHEN replay.id IS NULL AND inserted.id IS NULL THEN dup.id END AS duplicate_of,\n  -- The original's total and issue date, so the caller can tell a genuine re-send from a forged\n  -- copy with the same supplier tax ID and invoice number (Review, not a silent Duplicate).\n  -- issue_date goes out as YYYY-MM-DD text (to_char, not ::text, whatever the server's DateStyle): the Postgres node\n  -- parses a `date` into a JS Date, which would never equal the extracted ISO date string.\n  CASE WHEN replay.id IS NULL AND inserted.id IS NULL THEN dup.total END AS duplicate_of_total,\n  CASE WHEN replay.id IS NULL AND inserted.id IS NULL THEN to_char(dup.issue_date, 'YYYY-MM-DD') END AS duplicate_of_issue_date,\n  (SELECT count(*)::int FROM items) AS item_count\nFROM fields f\nLEFT JOIN replay ON true\nLEFT JOIN inserted ON true\nLEFT JOIN invoices dup\n  ON dup.supplier_tax_id = f.supplier_tax_id\n AND dup.invoice_number = f.invoice_number\n AND replay.id IS NULL AND inserted.id IS NULL;\n",
+        "query": "-- Saves a checked invoice and its line items once per event. Replaying the same event (a node\n-- retry, or an owner retry from the n8n UI) returns the row it already saved instead of a second\n-- one; a different event claiming the same supplier tax ID and invoice number, or the same CUFE\n-- under that same tax ID and number, is reported as a duplicate of the invoice that already holds\n-- it, instead of raising a constraint error. A CUFE match alone is not a duplicate: a CUFE another\n-- invoice holds under a different tax ID or number is a conflict (a forged CUFE must not suppress a\n-- genuine invoice), so the new invoice is saved without the CUFE, as review with cufe_conflict.\n-- Parameters, in order:\n-- first: event_id (text, the invoice's source_event_id)\n-- second: gmail_message_id (text)\n-- third: received_at (timestamptz)\n-- fourth: status (text: 'ok' | 'review')\n-- fifth: review_reasons (text, a JSON array of reason strings, e.g. '[]' or '[\"totals_mismatch\"]')\n-- sixth: extraction_path (text: 'text' | 'vision' | 'none')\n-- seventh: model (text, nullable)\n-- eighth: attempts (smallint)\n-- ninth: invoice (text, a NormalizedInvoice JSON object, including its line_items array)\n-- tenth: raw_extraction (text, a JSON value, or NULL)\n-- eleventh: drive_file_name (text)\n-- twelfth: drive_folder (text)\n-- thirteenth: ai_cost_usd (numeric, the extraction's AI cost in USD; kept on the event even when the\n--   invoice is a duplicate and no row is inserted)\n-- fourteenth: cufe (text, a DIAN invoice's CUFE read from its XML; '' or NULL for any other invoice)\nWITH replay AS (\n  SELECT id FROM invoices WHERE source_event_id = $1\n),\nfields AS (\n  SELECT *\n  FROM jsonb_to_record($9::jsonb) AS f(\n    supplier text, supplier_tax_id text, invoice_number text,\n    issue_date date, due_date date, currency text,\n    subtotal numeric(18,2), tax numeric(18,2), total numeric(18,2),\n    confidence numeric(4,3)\n  )\n),\n-- True when another invoice already holds this CUFE under a different supplier tax ID or number.\nconflict AS (\n  SELECT EXISTS (\n    SELECT 1 FROM invoices h, fields f\n    WHERE h.cufe = NULLIF($14::text, '')\n      AND (h.supplier_tax_id IS DISTINCT FROM f.supplier_tax_id OR h.invoice_number IS DISTINCT FROM f.invoice_number)\n  ) AS cufe_conflict\n),\ninserted AS (\n  INSERT INTO invoices (\n    source_event_id, gmail_message_id, received_at, status, review_reasons,\n    supplier, supplier_tax_id, invoice_number, issue_date, due_date, currency,\n    subtotal, tax, total, confidence,\n    extraction_path, model, attempts, raw_extraction, drive_file_name, drive_folder, cufe\n  )\n  SELECT\n    $1, $2, $3::timestamptz,\n    CASE WHEN c.cufe_conflict THEN 'review' ELSE $4 END,\n    ARRAY(SELECT jsonb_array_elements_text($5::jsonb)) || CASE WHEN c.cufe_conflict THEN ARRAY['cufe_conflict'] ELSE '{}'::text[] END,\n    f.supplier, f.supplier_tax_id, f.invoice_number, f.issue_date, f.due_date, f.currency,\n    f.subtotal, f.tax, f.total, f.confidence,\n    $6, $7, $8::smallint, $10::jsonb, $11, $12,\n    CASE WHEN c.cufe_conflict THEN NULL ELSE NULLIF($14::text, '') END\n  FROM fields f CROSS JOIN conflict c\n  WHERE NOT EXISTS (SELECT 1 FROM replay)\n  ON CONFLICT DO NOTHING\n  RETURNING id\n),\n-- A data-modifying CTE runs whether or not the final SELECT reads it, so the cost is kept on a\n-- replay and on a duplicate too. GREATEST: a lower figure never replaces a higher one already saved.\ncost AS (\n  UPDATE processed_events SET ai_cost_usd = GREATEST(ai_cost_usd, $13::numeric)\n  WHERE source = 'gmail' AND event_id = $1\n  RETURNING event_id\n),\nitems AS (\n  INSERT INTO invoice_items (invoice_id, line_no, description, quantity, unit_price, line_total)\n  SELECT inserted.id, li.line_no, li.description, li.quantity, li.unit_price, li.line_total\n  FROM inserted\n  CROSS JOIN LATERAL jsonb_to_recordset($9::jsonb -> 'line_items') AS li(\n    line_no smallint, description text, quantity numeric(14,3), unit_price numeric(18,4), line_total numeric(18,2)\n  )\n  RETURNING invoice_id\n)\nSELECT\n  (replay.id IS NOT NULL OR inserted.id IS NOT NULL) AS saved,\n  COALESCE(replay.id, inserted.id) AS invoice_id,\n  CASE WHEN replay.id IS NULL AND inserted.id IS NULL THEN dup.id END AS duplicate_of,\n  -- The original's total and issue date, so the caller can tell a genuine re-send from a forged\n  -- copy with the same supplier tax ID and invoice number (Review, not a silent Duplicate).\n  -- issue_date goes out as YYYY-MM-DD text (to_char, not ::text, whatever the server's DateStyle): the Postgres node\n  -- parses a `date` into a JS Date, which would never equal the extracted ISO date string.\n  CASE WHEN replay.id IS NULL AND inserted.id IS NULL THEN dup.total END AS duplicate_of_total,\n  CASE WHEN replay.id IS NULL AND inserted.id IS NULL THEN to_char(dup.issue_date, 'YYYY-MM-DD') END AS duplicate_of_issue_date,\n  (SELECT count(*)::int FROM items) AS item_count,\n  -- True when the CUFE was dropped for review as a conflict; Look up the original then goes by key.\n  (SELECT cufe_conflict FROM conflict) AS cufe_conflict\nFROM fields f\nLEFT JOIN replay ON true\nLEFT JOIN inserted ON true\n-- The invoice the duplicate collided with: the one holding its CUFE first (unless that CUFE was a\n-- conflict and so never saved), else the one holding its supplier tax ID and invoice number. LIMIT 1\n-- keeps the result one row when the two keys name two different invoices.\nLEFT JOIN LATERAL (\n  SELECT d.id, d.total, d.issue_date\n  FROM invoices d\n  WHERE (d.cufe = NULLIF($14::text, '') AND NOT (SELECT cufe_conflict FROM conflict))\n     OR (d.supplier_tax_id = f.supplier_tax_id AND d.invoice_number = f.invoice_number)\n  ORDER BY (d.cufe = NULLIF($14::text, '')) IS TRUE DESC, d.id\n  LIMIT 1\n) dup ON replay.id IS NULL AND inserted.id IS NULL;\n",
         "options": {
-          "queryReplacement": "={{ $json.event_id }},{{ $('When called').first().json.message_id }},{{ $json.received_at }},{{ $json.status }},{{ JSON.stringify($json.reasons) }},{{ $json.path }},{{ $json.model }},{{ $json.attempt }},{{ $json.invoice }},{{ $json.raw }},{{ $json.file.name }},{{ $json.file.folder }},{{ $json.cost_usd }}"
+          "queryReplacement": "={{ $json.event_id }},{{ $('When called').first().json.message_id }},{{ $json.received_at }},{{ $json.status }},{{ JSON.stringify($json.reasons) }},{{ $json.path }},{{ $json.model }},{{ $json.attempt }},{{ $json.invoice }},{{ $json.raw }},{{ $json.file.name }},{{ $json.file.folder }},{{ $json.cost_usd }},{{ $json.cufe }}"
         }
       },
       "credentials": {
@@ -608,9 +612,9 @@
       "parameters": {
         "resource": "database",
         "operation": "executeQuery",
-        "query": "-- Reads back the invoice that already holds a duplicate's supplier tax ID and invoice number, in a\n-- statement of its own. save-invoice.sql reports the original too, but when two copies of one\n-- invoice save at the same moment, the losing statement's snapshot can't see the winner's row and\n-- reports none. This statement starts after that save returned, so its snapshot sees every row\n-- committed by then. Always one row: NULLs when no invoice holds the key, which the caller treats\n-- as a conflict (fail closed). issue_date goes out as YYYY-MM-DD text, never a JS Date.\n-- Parameters, in order:\n-- first: supplier_tax_id (text, normalized)\n-- second: invoice_number (text, normalized)\nSELECT o.id, o.total, to_char(o.issue_date, 'YYYY-MM-DD') AS issue_date\nFROM (SELECT 1) AS one\nLEFT JOIN invoices o ON o.supplier_tax_id = $1 AND o.invoice_number = $2;\n",
+        "query": "-- Reads back the invoice that already holds a duplicate's CUFE, or else its supplier tax ID and\n-- invoice number, in a statement of its own. save-invoice.sql reports the original too, but when two copies of one\n-- invoice save at the same moment, the losing statement's snapshot can't see the winner's row and\n-- reports none. This statement starts after that save returned, so its snapshot sees every row\n-- committed by then. Always one row: NULLs when no invoice holds the key, which the caller treats\n-- as a conflict (fail closed). issue_date goes out as YYYY-MM-DD text, never a JS Date. The\n-- original's own supplier tax ID and number come back too: one found by its CUFE alone, under\n-- another tax ID or number, is a conflict, not a duplicate.\n-- Parameters, in order:\n-- first: supplier_tax_id (text, normalized)\n-- second: invoice_number (text, normalized)\n-- third: cufe (text, a DIAN invoice's CUFE; '' or NULL for any other invoice)\nSELECT o.id, o.supplier_tax_id, o.invoice_number, o.total, to_char(o.issue_date, 'YYYY-MM-DD') AS issue_date\nFROM (SELECT 1) AS one\nLEFT JOIN LATERAL (\n  SELECT i.id, i.supplier_tax_id, i.invoice_number, i.total, i.issue_date\n  FROM invoices i\n  WHERE i.cufe = NULLIF($3::text, '') OR (i.supplier_tax_id = $1 AND i.invoice_number = $2)\n  ORDER BY (i.cufe = NULLIF($3::text, '')) IS TRUE DESC, i.id\n  LIMIT 1\n) o ON true;\n",
         "options": {
-          "queryReplacement": "={{ $('Prepare record').first().json.invoice.supplier_tax_id }},{{ $('Prepare record').first().json.invoice.invoice_number }}"
+          "queryReplacement": "={{ $('Prepare record').first().json.invoice.supplier_tax_id }},{{ $('Prepare record').first().json.invoice.invoice_number }},{{ $('Save invoice').first().json.cufe_conflict ? '' : $('Prepare record').first().json.cufe }}"
         }
       },
       "credentials": {
@@ -667,6 +671,26 @@
                 "singleValue": true
               },
               "leftValue": "={{ $('Look up the original').first().json.issue_date !== $('Prepare record').first().json.invoice.issue_date }}",
+              "rightValue": ""
+            },
+            {
+              "id": "60000000-0033-4000-8000-0000000a0004",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "leftValue": "={{ $('Look up the original').first().json.supplier_tax_id !== $('Prepare record').first().json.invoice.supplier_tax_id }}",
+              "rightValue": ""
+            },
+            {
+              "id": "60000000-0033-4000-8000-0000000a0005",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "leftValue": "={{ $('Look up the original').first().json.invoice_number !== $('Prepare record').first().json.invoice.invoice_number }}",
               "rightValue": ""
             }
           ]
@@ -857,7 +881,7 @@
     },
     {
       "id": "60000000-0000-4000-8000-000000000017",
-      "name": "Attach PDF for Drive",
+      "name": "Attach file for Drive",
       "type": "n8n-nodes-base.merge",
       "typeVersion": 3.2,
       "position": [
@@ -881,7 +905,7 @@
     },
     {
       "id": "60000000-0000-4000-8000-000000000018",
-      "name": "Upload PDF",
+      "name": "Upload file",
       "type": "n8n-nodes-base.googleDrive",
       "typeVersion": 3,
       "position": [
@@ -1376,7 +1400,7 @@
       "parameters": {
         "width": 980,
         "height": 180,
-        "content": "## Save (Postgres is the system of record)\nSaves the checked record once per event. A second save for the same supplier and invoice number comes back as a duplicate instead of a new row. Look up the original then reads that original back in a new statement (the save's own snapshot can miss a copy committed at the same moment), and the duplicate gets the Duplicate label when its total and issue date agree - or Review when either doesn't, or when no original is found."
+        "content": "## Save (Postgres is the system of record)\nSaves the checked record once per event. A second save for the same supplier and invoice number, or the same DIAN CUFE under that same supplier and number, comes back as a duplicate instead of a new row; a CUFE another invoice holds under a different NIT or number is saved without it, for review as cufe_conflict. Look up the original then reads that original back in a new statement (the save's own snapshot can miss a copy committed at the same moment), and the duplicate gets the Duplicate label when its total and issue date agree - or Review when either doesn't, or when no original is found."
       }
     },
     {
@@ -1391,7 +1415,7 @@
       "parameters": {
         "width": 1180,
         "height": 160,
-        "content": "## File in Drive\nFiles the original PDF under its year and month folder, creating them on demand, then links the saved invoice row to the uploaded file."
+        "content": "## File in Drive\nFiles the original document under its year and month folder, creating them on demand, then links the saved invoice row to the uploaded file: the PDF, or for a DIAN ZIP its PDF, else its XML, else the ZIP itself."
       }
     },
     {
@@ -1406,7 +1430,7 @@
       "parameters": {
         "width": 1180,
         "height": 160,
-        "content": "NOTE: Upload PDF creates the Drive file on its first request. A lost response, or an error on a later request in the same call, followed by a retry (this node's own, or a UI retry of the whole execution), uploads a second copy under the same name; Save Drive link then points the saved invoice at the new copy and leaves the first one orphaned in Drive. Ceiling: harmless at this demo's volume. Upgrade path: look the file up by name in the month folder first, the way ensure-folder does for folders, or skip the upload when the saved invoice row already has a drive_file_id."
+        "content": "NOTE: Upload file creates the Drive file on its first request. A lost response, or an error on a later request in the same call, followed by a retry (this node's own, or a UI retry of the whole execution), uploads a second copy under the same name; Save Drive link then points the saved invoice at the new copy and leaves the first one orphaned in Drive. Ceiling: harmless at this demo's volume. Upgrade path: look the file up by name in the month folder first, the way ensure-folder does for folders, or skip the upload when the saved invoice row already has a drive_file_id."
       }
     },
     {
@@ -1565,6 +1589,547 @@
           "name": "App DB"
         }
       }
+    },
+    {
+      "id": "60000000-0000-4000-8000-000000000050",
+      "name": "Is ZIP?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        -1860,
+        460
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "version": 2,
+            "leftValue": "",
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "60000000-0050-4000-8000-0000000a0001",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "leftValue": "={{ $json.kind === 'zip' }}",
+              "rightValue": ""
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "60000000-0000-4000-8000-000000000051",
+      "name": "Unzip",
+      "type": "n8n-nodes-base.compression",
+      "typeVersion": 1.1,
+      "position": [
+        -1640,
+        640
+      ],
+      "parameters": {
+        "operation": "decompress",
+        "binaryPropertyName": "={{ $json.binary_key }}",
+        "outputPrefix": "file_"
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "60000000-0000-4000-8000-000000000052",
+      "name": "Find DIAN files",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1420,
+        640
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "language": "javaScript",
+        "jsCode": "// Why Code: names the unzipped binaries by their file name and type, which the binary keys alone don't carry. Generated from src/nodes/find-dian-files.ts by pnpm run build:workflows; edit the source.\n\"use strict\";\nvar __node = (() => {\n  var __defProp = (obj, key, desc) => { obj[key] = desc && \"get\" in desc ? desc.get() : desc.value; return obj; };\n  var __getOwnPropDesc = Object.getOwnPropertyDescriptor;\n  var __getOwnPropNames = Object.getOwnPropertyNames;\n  var __hasOwnProp = Object.prototype.hasOwnProperty;\n  var __export = (target, all) => {\n    for (var name in all)\n      __defProp(target, name, { get: all[name], enumerable: true });\n  };\n  var __copyProps = (to, from, except, desc) => {\n    if (from && typeof from === \"object\" || typeof from === \"function\") {\n      for (let key of __getOwnPropNames(from))\n        if (!__hasOwnProp.call(to, key) && key !== except)\n          __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });\n    }\n    return to;\n  };\n  var __toCommonJS = (mod) => __copyProps(__defProp({}, \"__esModule\", { value: true }), mod);\n\n  // src/nodes/find-dian-files.ts\n  var find_dian_files_exports = {};\n  __export(find_dian_files_exports, {\n    run: () => run\n  });\n  var XML_TYPES = /* @__PURE__ */ new Set([\"application/xml\", \"text/xml\"]);\n  var PDF = \"application/pdf\";\n  function firstKey(binary, matches) {\n    const found = Object.entries(binary).find(([, entry]) => matches((entry.fileName ?? \"\").toLowerCase(), entry.mimeType));\n    return found ? found[0] : \"\";\n  }\n  function run(item) {\n    const xmlKey = firstKey(item.binary, (name, mimeType) => name.endsWith(\".xml\") || XML_TYPES.has(mimeType));\n    const pdfKey = firstKey(item.binary, (name, mimeType) => name.endsWith(\".pdf\") || mimeType === PDF);\n    const binaryKey = pdfKey !== \"\" ? pdfKey : xmlKey !== \"\" ? xmlKey : item.json.binary_key;\n    return { json: { ...item.json, binary_key: binaryKey, xml_key: xmlKey, pdf_key: pdfKey }, binary: item.binary };\n  }\n  return __toCommonJS(find_dian_files_exports);\n})();\nreturn __node.run($input.item);\n"
+      },
+      "notes": "Why Code: names the unzipped binaries by their file name and type, which the binary keys alone don't carry"
+    },
+    {
+      "id": "60000000-0000-4000-8000-000000000053",
+      "name": "Has a file to read?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        -1200,
+        640
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "version": 2,
+            "leftValue": "",
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "60000000-0053-4000-8000-0000000a0001",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "leftValue": "={{ $json.xml_key !== '' || $json.pdf_key !== '' }}",
+              "rightValue": ""
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "60000000-0000-4000-8000-000000000054",
+      "name": "Skip: unreadable ZIP",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -1420,
+        820
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "60000000-0054-4000-8000-0000000a0001",
+              "name": "skip_reason",
+              "type": "string",
+              "value": "unreadable_zip"
+            },
+            {
+              "id": "60000000-0054-4000-8000-0000000a0002",
+              "name": "event_id",
+              "type": "string",
+              "value": "={{ $('When called').first().json.event_id }}"
+            },
+            {
+              "id": "60000000-0054-4000-8000-0000000a0003",
+              "name": "received_at",
+              "type": "string",
+              "value": "={{ $('When called').first().json.received_at }}"
+            },
+            {
+              "id": "60000000-0054-4000-8000-0000000a0004",
+              "name": "file_ext",
+              "type": "string",
+              "value": "zip"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "60000000-0000-4000-8000-000000000055",
+      "name": "Skip: no invoice in ZIP",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -980,
+        820
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "60000000-0055-4000-8000-0000000a0001",
+              "name": "skip_reason",
+              "type": "string",
+              "value": "no_invoice_in_zip"
+            },
+            {
+              "id": "60000000-0055-4000-8000-0000000a0002",
+              "name": "event_id",
+              "type": "string",
+              "value": "={{ $('When called').first().json.event_id }}"
+            },
+            {
+              "id": "60000000-0055-4000-8000-0000000a0003",
+              "name": "received_at",
+              "type": "string",
+              "value": "={{ $('When called').first().json.received_at }}"
+            },
+            {
+              "id": "60000000-0055-4000-8000-0000000a0004",
+              "name": "file_ext",
+              "type": "string",
+              "value": "zip"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "60000000-0000-4000-8000-000000000056",
+      "name": "Attach the ZIP",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        -780,
+        820
+      ],
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "numberInputs": 2,
+        "options": {
+          "clashHandling": {
+            "values": {
+              "resolveClash": "preferLast",
+              "mergeMode": "deepMerge",
+              "overrideEmpty": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "60000000-0000-4000-8000-000000000057",
+      "name": "Use the document",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        -560,
+        460
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "60000000-0000-4000-8000-000000000058",
+      "name": "Route the document",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        -340,
+        460
+      ],
+      "parameters": {
+        "mode": "rules",
+        "rules": {
+          "values": [
+            {
+              "outputKey": "Skip",
+              "conditions": {
+                "options": {
+                  "version": 2,
+                  "leftValue": "",
+                  "caseSensitive": true,
+                  "typeValidation": "strict"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "60000000-0058-4000-8000-0000000a0001",
+                    "operator": {
+                      "type": "string",
+                      "operation": "notEmpty",
+                      "singleValue": true
+                    },
+                    "leftValue": "={{ $json.skip_reason ?? '' }}",
+                    "rightValue": ""
+                  }
+                ]
+              },
+              "renameOutput": true
+            },
+            {
+              "outputKey": "DIAN XML",
+              "conditions": {
+                "options": {
+                  "version": 2,
+                  "leftValue": "",
+                  "caseSensitive": true,
+                  "typeValidation": "strict"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "60000000-0058-4000-8000-0000000a0002",
+                    "operator": {
+                      "type": "string",
+                      "operation": "notEmpty",
+                      "singleValue": true
+                    },
+                    "leftValue": "={{ $json.xml_key ?? '' }}",
+                    "rightValue": ""
+                  }
+                ]
+              },
+              "renameOutput": true
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "PDF"
+        }
+      }
+    },
+    {
+      "id": "60000000-0000-4000-8000-000000000059",
+      "name": "Read XML",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.2,
+      "position": [
+        -200,
+        1260
+      ],
+      "parameters": {
+        "operation": "text",
+        "binaryPropertyName": "={{ $json.xml_key }}",
+        "destinationKey": "xml",
+        "options": {
+          "keepSource": "both"
+        }
+      }
+    },
+    {
+      "id": "60000000-0000-4000-8000-000000000060",
+      "name": "Describe the DIAN XML",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        460,
+        1260
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "60000000-0060-4000-8000-0000000a0001",
+              "name": "xml",
+              "type": "string",
+              "value": "={{ $('Read XML').first().json.xml }}"
+            },
+            {
+              "id": "60000000-0060-4000-8000-0000000a0002",
+              "name": "event_id",
+              "type": "string",
+              "value": "={{ $('When called').first().json.event_id }}"
+            },
+            {
+              "id": "60000000-0060-4000-8000-0000000a0003",
+              "name": "received_at",
+              "type": "string",
+              "value": "={{ $('When called').first().json.received_at }}"
+            },
+            {
+              "id": "60000000-0060-4000-8000-0000000a0004",
+              "name": "rules",
+              "type": "object",
+              "value": "={{ $('When called').first().json.config.validation }}"
+            },
+            {
+              "id": "60000000-0060-4000-8000-0000000a0005",
+              "name": "today",
+              "type": "string",
+              "value": "={{ $now.toISODate() }}"
+            },
+            {
+              "id": "60000000-0060-4000-8000-0000000a0006",
+              "name": "pdf_key",
+              "type": "string",
+              "value": "={{ $('Use the document').first().json.pdf_key }}"
+            },
+            {
+              "id": "60000000-0060-4000-8000-0000000a0007",
+              "name": "pdf_text",
+              "type": "string",
+              "value": "={{ $json.text ?? '' }}"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "60000000-0000-4000-8000-000000000061",
+      "name": "Read DIAN invoice",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        700,
+        1260
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Why Code: parses the DIAN XML and the invoice embedded in it as text, which needs two XML reads, and applies the same tested rules as a model reply. Generated from src/nodes/read-dian-invoice.ts by pnpm run build:workflows; edit the source.\n\"use strict\";\nvar __node = (() => {\n  var __defProp = (obj, key, desc) => { obj[key] = desc && \"get\" in desc ? desc.get() : desc.value; return obj; };\n  var __getOwnPropDesc = Object.getOwnPropertyDescriptor;\n  var __getOwnPropNames = Object.getOwnPropertyNames;\n  var __hasOwnProp = Object.prototype.hasOwnProperty;\n  var __export = (target, all) => {\n    for (var name in all)\n      __defProp(target, name, { get: all[name], enumerable: true });\n  };\n  var __copyProps = (to, from, except, desc) => {\n    if (from && typeof from === \"object\" || typeof from === \"function\") {\n      for (let key of __getOwnPropNames(from))\n        if (!__hasOwnProp.call(to, key) && key !== except)\n          __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });\n    }\n    return to;\n  };\n  var __toCommonJS = (mod) => __copyProps(__defProp({}, \"__esModule\", { value: true }), mod);\n\n  // src/nodes/read-dian-invoice.ts\n  var read_dian_invoice_exports = {};\n  __export(read_dian_invoice_exports, {\n    run: () => run\n  });\n\n  // src/lib/xml-reader.ts\n  var XmlError = class extends Error {\n    constructor(message) {\n      super(message);\n      this.name = \"XmlError\";\n    }\n  };\n  var DEFAULT_LIMITS = { maxChars: 25e5, maxDepth: 64, maxElements: 1e5 };\n  var PREDEFINED_ENTITIES = /* @__PURE__ */ new Map([\n    [\"lt\", \"<\"],\n    [\"gt\", \">\"],\n    [\"amp\", \"&\"],\n    [\"quot\", '\"'],\n    [\"apos\", \"'\"]\n  ]);\n  function localName(qname) {\n    const colon = qname.indexOf(\":\");\n    return colon === -1 ? qname : qname.slice(colon + 1);\n  }\n  function isNamespaceDeclaration(qname) {\n    return qname === \"xmlns\" || qname.startsWith(\"xmlns:\");\n  }\n  function isSpace(code) {\n    return code === 32 || code === 9 || code === 10 || code === 13;\n  }\n  function isNameChar(code, first) {\n    if (code >= 65 && code <= 90 || code >= 97 && code <= 122 || code === 95 || code === 58 || code >= 192) return true;\n    return !first && (code >= 48 && code <= 57 || code === 45 || code === 46 || code === 183);\n  }\n  function isXmlChar(code) {\n    return code === 9 || code === 10 || code === 13 || code >= 32 && code <= 55295 || code >= 57344 && code <= 65533 || code >= 65536 && code <= 1114111;\n  }\n  function skipSpace(s, from) {\n    let pos = from;\n    while (pos < s.length && isSpace(s.charCodeAt(pos))) pos++;\n    return pos;\n  }\n  function readName(s, start) {\n    let end = start;\n    while (end < s.length && isNameChar(s.charCodeAt(end), end === start)) end++;\n    if (end === start) throw new XmlError(`expected a name at offset ${String(start)}`);\n    return [s.slice(start, end), end];\n  }\n  function skipPast(s, from, terminator, what) {\n    const end = s.indexOf(terminator, from);\n    if (end === -1) throw new XmlError(`unterminated ${what}`);\n    return end + terminator.length;\n  }\n  function digitsOnly(text, hex) {\n    if (text === \"\") return false;\n    for (let i = 0; i < text.length; i++) {\n      const code = text.charCodeAt(i);\n      const decimal = code >= 48 && code <= 57;\n      const hexLetter = code >= 65 && code <= 70 || code >= 97 && code <= 102;\n      if (!decimal && !(hex && hexLetter)) return false;\n    }\n    return true;\n  }\n  function characterReference(body) {\n    const hex = body.startsWith(\"#x\");\n    const digits = body.slice(hex ? 2 : 1);\n    const code = digitsOnly(digits, hex) && digits.length <= 8 ? Number.parseInt(digits, hex ? 16 : 10) : Number.NaN;\n    if (!isXmlChar(code)) throw new XmlError(`invalid character reference &${body};`);\n    return String.fromCodePoint(code);\n  }\n  function decodeEntities(raw) {\n    if (!raw.includes(\"&\")) return raw;\n    let out = \"\";\n    let pos = 0;\n    for (; ; ) {\n      const amp = raw.indexOf(\"&\", pos);\n      if (amp === -1) return out + raw.slice(pos);\n      const semi = raw.indexOf(\";\", amp + 1);\n      if (semi === -1) throw new XmlError(\"unterminated entity\");\n      const body = raw.slice(amp + 1, semi);\n      const predefined = PREDEFINED_ENTITIES.get(body);\n      let decoded;\n      if (predefined !== void 0) decoded = predefined;\n      else if (body.startsWith(\"#\")) decoded = characterReference(body);\n      else throw new XmlError(`undefined entity &${body.slice(0, 20)};`);\n      out += raw.slice(pos, amp) + decoded;\n      pos = semi + 1;\n    }\n  }\n  function close(open) {\n    return { name: open.name, attributes: open.attributes, children: open.children, text: open.textParts.join(\"\") };\n  }\n  function readAttributes(s, from, qname) {\n    const attributes = /* @__PURE__ */ new Map();\n    const seen = /* @__PURE__ */ new Set();\n    let pos = from;\n    for (; ; ) {\n      const next = skipSpace(s, pos);\n      if (next >= s.length) throw new XmlError(`unterminated tag <${qname}`);\n      if (s.charAt(next) === \">\" || s.startsWith(\"/>\", next)) return [attributes, next];\n      if (next === pos) throw new XmlError(`malformed attribute in <${qname}>`);\n      const [attrName, afterName] = readName(s, next);\n      let cursor = skipSpace(s, afterName);\n      if (s.charAt(cursor) !== \"=\") throw new XmlError(`attribute ${attrName} in <${qname}> has no value`);\n      cursor = skipSpace(s, cursor + 1);\n      const quote = s.charAt(cursor);\n      if (quote !== '\"' && quote !== \"'\") throw new XmlError(`attribute ${attrName} in <${qname}> needs a quoted value`);\n      const end = s.indexOf(quote, cursor + 1);\n      if (end === -1) throw new XmlError(`unterminated attribute value in <${qname}>`);\n      const value = s.slice(cursor + 1, end);\n      if (value.includes(\"<\")) throw new XmlError(`attribute ${attrName} in <${qname}> contains <`);\n      if (seen.has(attrName)) throw new XmlError(`repeated attribute ${attrName} in <${qname}>`);\n      seen.add(attrName);\n      const key = localName(attrName);\n      if (!isNamespaceDeclaration(attrName) && !attributes.has(key)) attributes.set(key, decodeEntities(value));\n      pos = end + 1;\n    }\n  }\n  function parseXml(source, limits = {}) {\n    const { maxChars, maxDepth, maxElements } = { ...DEFAULT_LIMITS, ...limits };\n    if (source.length > maxChars) throw new XmlError(`XML document longer than ${String(maxChars)} characters`);\n    const s = source.startsWith(\"\\uFEFF\") ? source.slice(1) : source;\n    const stack = [];\n    let root;\n    let pos = 0;\n    let elements = 0;\n    while (pos < s.length) {\n      const lt = s.indexOf(\"<\", pos);\n      const textEnd = lt === -1 ? s.length : lt;\n      if (textEnd > pos) {\n        const raw = s.slice(pos, textEnd);\n        const top = stack.at(-1);\n        if (top) top.textParts.push(decodeEntities(raw));\n        else if (raw.trim() !== \"\") throw new XmlError(root ? \"text after the root element\" : \"text before the root element\");\n      }\n      if (lt === -1) break;\n      pos = lt;\n      if (s.startsWith(\"<!--\", pos)) {\n        pos = skipPast(s, pos + 4, \"-->\", \"comment\");\n      } else if (s.startsWith(\"<![CDATA[\", pos)) {\n        const end = s.indexOf(\"]]>\", pos + 9);\n        if (end === -1) throw new XmlError(\"unterminated CDATA section\");\n        const top = stack.at(-1);\n        if (!top) throw new XmlError(\"CDATA outside the root element\");\n        top.textParts.push(s.slice(pos + 9, end));\n        pos = end + 3;\n      } else if (s.startsWith(\"<!\", pos)) {\n        throw new XmlError(s.startsWith(\"<!DOCTYPE\", pos) ? \"a DOCTYPE is not accepted\" : \"unexpected <! declaration\");\n      } else if (s.startsWith(\"<?\", pos)) {\n        pos = skipPast(s, pos + 2, \"?>\", \"processing instruction\");\n      } else if (s.startsWith(\"</\", pos)) {\n        const [qname, afterName] = readName(s, pos + 2);\n        const end = skipSpace(s, afterName);\n        if (s.charAt(end) !== \">\") throw new XmlError(`malformed closing tag </${qname}`);\n        const top = stack.pop();\n        if (top?.qname !== qname) throw new XmlError(`closing tag </${qname}> does not match <${top?.qname ?? \"nothing\"}>`);\n        const element = close(top);\n        const parent = stack.at(-1);\n        if (parent) parent.children.push(element);\n        else root = element;\n        pos = end + 1;\n      } else {\n        if (root !== void 0 && stack.length === 0) throw new XmlError(\"a second element after the root element\");\n        if (stack.length >= maxDepth) throw new XmlError(`elements nested deeper than ${String(maxDepth)}`);\n        elements++;\n        if (elements > maxElements) throw new XmlError(`more than ${String(maxElements)} elements`);\n        const [qname, afterName] = readName(s, pos + 1);\n        const [attributes, end] = readAttributes(s, afterName, qname);\n        const open = { qname, name: localName(qname), attributes, children: [], textParts: [] };\n        if (s.charAt(end) === \"/\") {\n          const element = close(open);\n          const parent = stack.at(-1);\n          if (parent) parent.children.push(element);\n          else root = element;\n          pos = end + 2;\n        } else {\n          stack.push(open);\n          pos = end + 1;\n        }\n      }\n    }\n    const unclosed = stack.at(-1);\n    if (unclosed) throw new XmlError(`unclosed element <${unclosed.qname}>`);\n    if (!root) throw new XmlError(\"no root element\");\n    return root;\n  }\n  function childrenNamed(element, name) {\n    return element.children.filter((child) => child.name === name);\n  }\n  function descend(element, ...names) {\n    let current = element;\n    for (const name of names) {\n      current = current.children.find((child) => child.name === name);\n      if (!current) return void 0;\n    }\n    return current;\n  }\n  function textAt(element, ...names) {\n    const text = descend(element, ...names)?.text.trim() ?? \"\";\n    return text === \"\" ? null : text;\n  }\n\n  // src/lib/invoice.ts\n  var EMPTY_INVOICE = {\n    supplier: null,\n    supplier_tax_id: null,\n    invoice_number: null,\n    issue_date: null,\n    due_date: null,\n    currency: null,\n    subtotal: null,\n    tax: null,\n    total: null,\n    line_items: [],\n    confidence: null\n  };\n\n  // src/lib/util.ts\n  var DATE_RE = /^\\d{4}-\\d{2}-\\d{2}$/;\n  var MIN_YEAR = 1900;\n  var MAX_YEAR = 2100;\n  function isValidIsoDate(iso) {\n    if (!DATE_RE.test(iso)) return false;\n    const year = Number(iso.slice(0, 4));\n    const month = Number(iso.slice(5, 7));\n    const day = Number(iso.slice(8, 10));\n    if (year < MIN_YEAR || year > MAX_YEAR) return false;\n    return DateTime.fromObject({ year, month, day }).isValid;\n  }\n  function isPlainObject(value) {\n    return typeof value === \"object\" && value !== null && !Array.isArray(value);\n  }\n  function roundTo(value, scale) {\n    const factor = 10 ** scale;\n    return Math.round(value * factor) / factor;\n  }\n  function emptyInvoice() {\n    return { ...EMPTY_INVOICE, line_items: [] };\n  }\n\n  // src/lib/dian-ubl.ts\n  var DOCUMENT_TYPES = [\"Invoice\", \"CreditNote\", \"DebitNote\"];\n  var LAYOUT = {\n    Invoice: { line: \"InvoiceLine\", quantity: \"InvoicedQuantity\", totals: \"LegalMonetaryTotal\" },\n    CreditNote: { line: \"CreditNoteLine\", quantity: \"CreditedQuantity\", totals: \"LegalMonetaryTotal\" },\n    DebitNote: { line: \"DebitNoteLine\", quantity: \"DebitedQuantity\", totals: \"RequestedMonetaryTotal\" }\n  };\n  var DIGITS_RE = /^\\d{1,20}$/;\n  var SHA384_HEX_RE = /^[0-9a-f]{96}$/;\n  var NIT_SCHEME = \"31\";\n  var CHECK_DIGIT_RE = /^\\d$/;\n  function isDocumentType(name) {\n    return DOCUMENT_TYPES.includes(name);\n  }\n  function amount(text) {\n    if (text === null) return null;\n    const [whole = \"\", fraction, extra] = (text.startsWith(\"-\") ? text.slice(1) : text).split(\".\");\n    const plain = extra === void 0 && DIGITS_RE.test(whole) && (fraction === void 0 || fraction.length <= 10 && DIGITS_RE.test(fraction));\n    return plain ? Number(text) : null;\n  }\n  function taxIdOf(party) {\n    if (!party) return null;\n    const element = descend(party, \"PartyTaxScheme\", \"CompanyID\") ?? descend(party, \"PartyLegalEntity\", \"CompanyID\");\n    const id = element?.text.trim() ?? \"\";\n    if (!element || id === \"\") return null;\n    const checkDigit = element.attributes.get(\"schemeID\") ?? \"\";\n    return element.attributes.get(\"schemeName\") === NIT_SCHEME && CHECK_DIGIT_RE.test(checkDigit) ? `${id}-${checkDigit}` : id;\n  }\n  function nameOf(party) {\n    if (!party) return null;\n    return textAt(party, \"PartyTaxScheme\", \"RegistrationName\") ?? textAt(party, \"PartyLegalEntity\", \"RegistrationName\") ?? textAt(party, \"PartyName\", \"Name\");\n  }\n  function taxOf(document) {\n    let sum = 0;\n    for (const total of childrenNamed(document, \"TaxTotal\")) {\n      const value = amount(textAt(total, \"TaxAmount\"));\n      if (value === null) return null;\n      sum += value;\n    }\n    return roundTo(sum, 2);\n  }\n  function cufeOf(uuid) {\n    if (!uuid || !(uuid.attributes.get(\"schemeName\") ?? \"\").toUpperCase().startsWith(\"CUFE\")) return null;\n    const value = uuid.text.trim().toLowerCase();\n    return SHA384_HEX_RE.test(value) ? value : null;\n  }\n  function mapDocument(document, type, container) {\n    const layout = LAYOUT[type];\n    const totals = descend(document, layout.totals);\n    const supplier = descend(document, \"AccountingSupplierParty\", \"Party\");\n    const containerCufe = container ? cufeOf(descend(container, \"ParentDocumentLineReference\", \"DocumentReference\", \"UUID\")) : null;\n    return {\n      type,\n      cufe: type === \"Invoice\" ? cufeOf(descend(document, \"UUID\")) ?? containerCufe : null,\n      buyer_tax_id: taxIdOf(descend(document, \"AccountingCustomerParty\", \"Party\")),\n      fields: {\n        supplier: nameOf(supplier),\n        supplier_tax_id: taxIdOf(supplier),\n        invoice_number: textAt(document, \"ID\"),\n        issue_date: textAt(document, \"IssueDate\"),\n        due_date: textAt(document, \"DueDate\") ?? textAt(document, \"PaymentMeans\", \"PaymentDueDate\"),\n        currency: textAt(document, \"DocumentCurrencyCode\"),\n        subtotal: totals ? amount(textAt(totals, \"LineExtensionAmount\")) : null,\n        tax: taxOf(document),\n        total: totals ? amount(textAt(totals, \"PayableAmount\")) : null,\n        // NOTE: PriceAmount is taken as the unit price whatever BaseQuantity says; only line totals\n        // are checked against the subtotal, so a price quoted per pack of BaseQuantity units stays as\n        // printed. Upgrade: divide by BaseQuantity once a real supplier's XML shows that layout.\n        line_items: childrenNamed(document, layout.line).map((line) => ({\n          description: textAt(line, \"Item\", \"Description\") ?? textAt(line, \"Item\", \"Name\"),\n          quantity: amount(textAt(line, layout.quantity)),\n          unit_price: amount(textAt(line, \"Price\", \"PriceAmount\")),\n          line_total: amount(textAt(line, \"LineExtensionAmount\"))\n        })),\n        confidence: 1\n      }\n    };\n  }\n  function parse(xml) {\n    try {\n      return { ok: true, root: parseXml(xml) };\n    } catch (err) {\n      if (err instanceof XmlError) return { ok: false, detail: err.message };\n      throw err;\n    }\n  }\n  function readDianXml(xml) {\n    const outer = parse(xml);\n    if (!outer.ok) return { ok: false, why: \"malformed_xml\", detail: outer.detail };\n    if (isDocumentType(outer.root.name)) return { ok: true, document: mapDocument(outer.root, outer.root.name, void 0) };\n    if (outer.root.name !== \"AttachedDocument\") return { ok: false, why: \"not_an_invoice\", detail: `root element is ${outer.root.name}` };\n    const embedded = textAt(outer.root, \"Attachment\", \"ExternalReference\", \"Description\");\n    if (embedded === null) return { ok: false, why: \"no_embedded_document\", detail: \"no cac:Attachment/cac:ExternalReference/cbc:Description\" };\n    const inner = parse(embedded);\n    if (!inner.ok) return { ok: false, why: \"malformed_embedded_xml\", detail: inner.detail };\n    if (!isDocumentType(inner.root.name)) return { ok: false, why: \"not_an_invoice\", detail: `embedded document is ${inner.root.name}` };\n    return { ok: true, document: mapDocument(inner.root, inner.root.name, outer.root) };\n  }\n\n  // src/lib/printed-copy.ts\n  var DELIMITERS = /* @__PURE__ */ new Set([\":\", \";\", \"(\", \")\", \"[\", \"]\", \"#\", \"|\", '\"', \"'\"]);\n  function isDigit(char) {\n    return char >= \"0\" && char <= \"9\";\n  }\n  function isSpace2(char) {\n    return char.trim() === \"\";\n  }\n  function hasAlphanumeric(token) {\n    return /[0-9A-Za-z]/.test(token);\n  }\n  function trimTrailingPunctuation(token) {\n    let end = token.length;\n    while (end > 1 && (token.charAt(end - 1) === \".\" || token.charAt(end - 1) === \",\") && isDigit(token.charAt(end - 2))) end--;\n    return token.slice(0, end);\n  }\n  function textTokens(text) {\n    const tokens = [];\n    let current = \"\";\n    const flush = () => {\n      const token = trimTrailingPunctuation(current);\n      if (hasAlphanumeric(token)) tokens.push(token);\n      current = \"\";\n    };\n    for (const char of text) {\n      if (isSpace2(char) || DELIMITERS.has(char)) flush();\n      else current += char;\n    }\n    flush();\n    return tokens;\n  }\n  function identifier(token) {\n    return token.toUpperCase().replace(/[-./_]/g, \"\");\n  }\n  function amountBody(token) {\n    let start = 0;\n    while (start < token.length && !isDigit(token.charAt(start))) start++;\n    const body = token.slice(start);\n    if (body === \"\" || !/^[A-Za-z$]*$/.test(token.slice(0, start)) || !/^\\d[\\d.,]*$/.test(body) || !isDigit(body.charAt(body.length - 1))) return null;\n    return body;\n  }\n  function amountCents(token) {\n    const body = amountBody(token);\n    if (body === null) return null;\n    const last = Math.max(body.lastIndexOf(\".\"), body.lastIndexOf(\",\"));\n    const hasDecimals = last !== -1 && body.length - last - 1 === 2;\n    const integer = hasDecimals ? body.slice(0, last) : body;\n    const marks = [...new Set(integer.replace(/\\d/g, \"\"))];\n    if (marks.length > 1 || hasDecimals && marks[0] === body.charAt(last)) return null;\n    if (marks.length === 1) {\n      const [first = \"\", ...rest] = integer.split(marks[0] ?? \"\");\n      if (first.length < 1 || first.length > 3 || rest.some((group) => group.length !== 3)) return null;\n    }\n    const cents = Number(integer.replace(/[.,]/g, \"\")) * 100 + (hasDecimals ? Number(body.slice(last + 1)) : 0);\n    return Number.isSafeInteger(cents) ? cents : null;\n  }\n  function nitForms(taxId) {\n    if (taxId === null) return [];\n    const [body = \"\", checkDigit = \"\"] = taxId.split(\"-\");\n    if (body === \"\") return [];\n    return checkDigit === \"\" ? [body] : [body, `${body}${checkDigit}`];\n  }\n  function missingFromPrintedCopy(fields, text) {\n    const supplierNit = nitForms(fields.supplier_tax_id);\n    const excluded = /* @__PURE__ */ new Set([...supplierNit, ...nitForms(fields.buyer_tax_id), ...fields.cufe === null ? [] : [identifier(fields.cufe)]]);\n    const tokens = textTokens(text);\n    const identifiers = tokens.map(identifier);\n    const amounts = new Set(\n      tokens.filter((token) => !excluded.has(identifier(amountBody(token) ?? \"\").replace(/,/g, \"\"))).map(amountCents).filter((cents) => cents !== null)\n    );\n    const missing = [];\n    const number = fields.invoice_number === null ? \"\" : identifier(fields.invoice_number);\n    const allDigits = /^\\d+$/.test(number);\n    const found = tokens.some((token) => identifier(token) === number && !excluded.has(number) && (!allDigits || /^\\d+$/.test(token)));\n    if (number === \"\" || !found) missing.push(\"invoice_number\");\n    if (supplierNit.length === 0 || !identifiers.some((token) => supplierNit.includes(token))) missing.push(\"supplier_tax_id\");\n    if (fields.total === null || !amounts.has(Math.round(Math.abs(fields.total) * 100))) missing.push(\"total\");\n    return missing;\n  }\n\n  // src/lib/normalize-invoice.ts\n  var TAX_ID_LABEL_RE = (\n    // eslint-disable-next-line security/detect-unsafe-regex -- no nested/overlapping quantifier over the same class; a 10,000-char probe still resolves in under 1ms\n    /^\\s*(?:n\\.?\\s?i\\.?\\s?t|r\\.?\\s?u\\.?\\s?t|e\\.?\\s?i\\.?\\s?n|t\\.?\\s?i\\.?\\s?n|tax\\s*id|vat)(?![a-z])[\\s.:#]*(?:no(?![a-z])\\.?)?[\\s.:#]*/i\n  );\n  var ACCEPTED_CURRENCIES = /* @__PURE__ */ new Set([\"COP\", \"USD\"]);\n  var NO_DESCRIPTION = \"(no description)\";\n  var SUBTOTAL_TAX_TOTAL_RANGE = { max: 1e16, scale: 2 };\n  var LINE_TOTAL_RANGE = { max: 1e16, scale: 2 };\n  var QUANTITY_RANGE = { max: 1e11, scale: 3 };\n  var UNIT_PRICE_RANGE = { max: 1e14, scale: 4 };\n  function normalizeTaxId(value) {\n    if (typeof value !== \"string\") return null;\n    const withoutLabel = value.replace(TAX_ID_LABEL_RE, \"\");\n    const kept = withoutLabel.toUpperCase().replace(/[^0-9A-Z]/g, \"\");\n    return /\\d/.test(kept) ? kept : null;\n  }\n  function normalizeInvoiceNumber(value) {\n    if (typeof value !== \"string\") return null;\n    const result = value.trim().toUpperCase().replace(/\\s+/g, \"\");\n    return result === \"\" ? null : result;\n  }\n  function normalizeText(value) {\n    if (typeof value !== \"string\") return null;\n    const trimmed = value.trim();\n    return trimmed === \"\" ? null : trimmed;\n  }\n  function takeBlankAsMissing(value) {\n    if (value === null || value === void 0) return { missing: true };\n    if (typeof value !== \"string\") return { notString: true };\n    const trimmed = value.trim();\n    return trimmed === \"\" ? { missing: true } : { missing: false, text: trimmed };\n  }\n  function normalizeDate(value, reason) {\n    const text = takeBlankAsMissing(value);\n    if (\"missing\" in text && text.missing) return { value: null, reasons: [] };\n    if (\"notString\" in text) return { value: null, reasons: [reason] };\n    return isValidIsoDate(text.text) ? { value: text.text, reasons: [] } : { value: null, reasons: [reason] };\n  }\n  function normalizeCurrency(value) {\n    const text = takeBlankAsMissing(value);\n    if (\"missing\" in text && text.missing) return { value: null, reasons: [] };\n    if (\"notString\" in text) return { value: null, reasons: [\"invalid_currency\"] };\n    const upper = text.text.toUpperCase();\n    return ACCEPTED_CURRENCIES.has(upper) ? { value: upper, reasons: [] } : { value: null, reasons: [\"invalid_currency\"] };\n  }\n  function normalizeAmount(value) {\n    return typeof value === \"number\" && Number.isFinite(value) ? value : null;\n  }\n  function normalizeBoundedAmount(value, range) {\n    const amount2 = normalizeAmount(value);\n    if (amount2 === null) return { value: null, reasons: [] };\n    return Math.abs(roundTo(amount2, range.scale)) < range.max ? { value: amount2, reasons: [] } : { value: null, reasons: [\"amount_out_of_range\"] };\n  }\n  function normalizeConfidence(value) {\n    return typeof value === \"number\" && Number.isFinite(value) && value >= 0 && value <= 1 ? value : null;\n  }\n  function normalizeLineItems(value) {\n    const raw = Array.isArray(value) ? value : [];\n    const reasons = [];\n    const items = raw.filter(isPlainObject).map((item, index) => {\n      const quantity = normalizeBoundedAmount(item.quantity, QUANTITY_RANGE);\n      const unitPrice = normalizeBoundedAmount(item.unit_price, UNIT_PRICE_RANGE);\n      const lineTotal = normalizeBoundedAmount(item.line_total, LINE_TOTAL_RANGE);\n      reasons.push(...quantity.reasons, ...unitPrice.reasons, ...lineTotal.reasons);\n      return {\n        line_no: index + 1,\n        description: normalizeText(item.description) ?? NO_DESCRIPTION,\n        quantity: quantity.value,\n        unit_price: unitPrice.value,\n        line_total: lineTotal.value\n      };\n    });\n    return { items, reasons };\n  }\n  function normalizeInvoice(raw) {\n    if (!isPlainObject(raw)) return { invoice: emptyInvoice(), reasons: [] };\n    const issueDate = normalizeDate(raw.issue_date, \"invalid_issue_date\");\n    const dueDate = normalizeDate(raw.due_date, \"invalid_due_date\");\n    const currency = normalizeCurrency(raw.currency);\n    const subtotal = normalizeBoundedAmount(raw.subtotal, SUBTOTAL_TAX_TOTAL_RANGE);\n    const tax = normalizeBoundedAmount(raw.tax, SUBTOTAL_TAX_TOTAL_RANGE);\n    const total = normalizeBoundedAmount(raw.total, SUBTOTAL_TAX_TOTAL_RANGE);\n    const lineItems = normalizeLineItems(raw.line_items);\n    const invoice = {\n      supplier: normalizeText(raw.supplier),\n      supplier_tax_id: normalizeTaxId(raw.supplier_tax_id),\n      invoice_number: normalizeInvoiceNumber(raw.invoice_number),\n      issue_date: issueDate.value,\n      due_date: dueDate.value,\n      currency: currency.value,\n      subtotal: subtotal.value,\n      tax: tax.value,\n      total: total.value,\n      line_items: lineItems.items,\n      confidence: normalizeConfidence(raw.confidence)\n    };\n    return {\n      invoice,\n      reasons: [\n        ...issueDate.reasons,\n        ...dueDate.reasons,\n        ...currency.reasons,\n        ...subtotal.reasons,\n        ...tax.reasons,\n        ...total.reasons,\n        ...lineItems.reasons\n      ]\n    };\n  }\n\n  // src/lib/validate-invoice.ts\n  var REQUIRED_FIELDS = [\n    [\"supplier\", \"missing_supplier\"],\n    [\"supplier_tax_id\", \"missing_supplier_tax_id\"],\n    [\"invoice_number\", \"missing_invoice_number\"],\n    [\"issue_date\", \"missing_issue_date\"],\n    [\"currency\", \"missing_currency\"],\n    [\"subtotal\", \"missing_subtotal\"],\n    [\"tax\", \"missing_tax\"],\n    [\"total\", \"missing_total\"]\n  ];\n  function isBuyerTaxId(supplierTaxId, buyerTaxId) {\n    const supplier = normalizeTaxId(supplierTaxId);\n    const buyer = normalizeTaxId(buyerTaxId);\n    if (supplier === null || buyer === null) return false;\n    return supplier === buyer || supplier === buyer.slice(0, -1) || buyer === supplier.slice(0, -1);\n  }\n  function missingFieldReasons(invoice) {\n    const reasons = [];\n    for (const [field, reason] of REQUIRED_FIELDS) {\n      if (invoice[field] === null) reasons.push(reason);\n    }\n    return reasons;\n  }\n  function validateInvoice(invoice, rules, today) {\n    if (!Number.isFinite(rules.totals_tolerance) || !Number.isFinite(rules.min_confidence)) {\n      throw new Error(\"validateInvoice: rules.totals_tolerance and rules.min_confidence must be finite numbers\");\n    }\n    if (typeof rules.buyer_tax_id !== \"string\" || normalizeTaxId(rules.buyer_tax_id) === null) {\n      throw new Error(\"validateInvoice: rules.buyer_tax_id must be a tax ID with at least one digit\");\n    }\n    const reasons = missingFieldReasons(invoice);\n    if (invoice.supplier_tax_id !== null && isBuyerTaxId(invoice.supplier_tax_id, rules.buyer_tax_id)) {\n      reasons.push(\"supplier_is_buyer\");\n    }\n    if (invoice.due_date !== null && invoice.issue_date !== null && invoice.due_date < invoice.issue_date) {\n      reasons.push(\"due_before_issue\");\n    }\n    if (invoice.issue_date !== null && invoice.issue_date > today) {\n      reasons.push(\"issue_date_in_future\");\n    }\n    if (invoice.subtotal !== null && invoice.tax !== null && invoice.total !== null) {\n      const diff = Math.round(Math.abs(invoice.subtotal + invoice.tax - invoice.total) * 100) / 100;\n      if (diff > rules.totals_tolerance) reasons.push(\"totals_mismatch\");\n    }\n    if (invoice.subtotal !== null) {\n      const incomplete = invoice.line_items.length === 0 || invoice.line_items.some((item) => item.line_total === null);\n      if (incomplete) {\n        reasons.push(\"line_items_incomplete\");\n      } else {\n        const lineSum = invoice.line_items.reduce((sum, item) => sum + (item.line_total ?? 0), 0);\n        const diff = Math.round(Math.abs(lineSum - invoice.subtotal) * 100) / 100;\n        if (diff > rules.totals_tolerance) reasons.push(\"line_items_mismatch\");\n      }\n    }\n    if (invoice.total !== null && invoice.total <= 0) reasons.push(\"non_positive_total\");\n    if (invoice.confidence === null || invoice.confidence < rules.min_confidence) reasons.push(\"low_confidence\");\n    return reasons;\n  }\n  function checkReading(raw, rules, today) {\n    const { invoice, reasons: normalizeReasons } = normalizeInvoice(raw);\n    const validateReasons = validateInvoice(invoice, rules, today);\n    const suppressed = [];\n    if (normalizeReasons.includes(\"invalid_issue_date\")) suppressed.push(\"missing_issue_date\");\n    if (normalizeReasons.includes(\"invalid_currency\")) suppressed.push(\"missing_currency\");\n    if (normalizeReasons.includes(\"amount_out_of_range\")) {\n      if (invoice.subtotal === null) suppressed.push(\"missing_subtotal\");\n      if (invoice.tax === null) suppressed.push(\"missing_tax\");\n      if (invoice.total === null) suppressed.push(\"missing_total\");\n    }\n    return { invoice, reasons: [...normalizeReasons, ...validateReasons.filter((r) => !suppressed.includes(r))] };\n  }\n\n  // src/nodes/read-dian-invoice.ts\n  var NOTE_REASONS = { CreditNote: \"credit_note\", DebitNote: \"debit_note\" };\n  function run(input) {\n    const read = typeof input.xml === \"string\" ? readDianXml(input.xml) : { ok: false, why: \"malformed_xml\", detail: \"the XML did not arrive as text\" };\n    if (!read.ok) {\n      return input.pdf_key !== \"\" ? { fallback: \"pdf\", event_id: input.event_id, received_at: input.received_at, why: `${read.why}: ${read.detail}` } : { skip_reason: \"no_invoice_in_zip\", event_id: input.event_id, received_at: input.received_at, file_ext: \"xml\" };\n    }\n    const { document } = read;\n    const { invoice, reasons: checked } = checkReading(document.fields, input.rules, input.today);\n    const noteReason = NOTE_REASONS[document.type];\n    const buyerReasons = document.buyer_tax_id === null ? [\"missing_buyer_tax_id\"] : isBuyerTaxId(document.buyer_tax_id, input.rules.buyer_tax_id) ? [] : [\"buyer_mismatch\"];\n    const compared = input.pdf_key !== \"\";\n    const printed = { ...document.fields, buyer_tax_id: document.buyer_tax_id, cufe: document.cufe };\n    const missing = compared ? missingFromPrintedCopy(printed, typeof input.pdf_text === \"string\" ? input.pdf_text : \"\") : [];\n    const printedCopyReason = !compared ? [\"no_pdf_to_compare\"] : missing.length > 0 ? [\"xml_pdf_mismatch\"] : [];\n    const reasons = [\n      ...noteReason ? [noteReason] : [],\n      ...checked,\n      ...buyerReasons,\n      ...printedCopyReason\n    ];\n    return {\n      status: reasons.length === 0 ? \"ok\" : \"review\",\n      reasons,\n      retry: false,\n      invoice,\n      raw: { ...document, printed_copy: { compared, missing } },\n      event_id: input.event_id,\n      received_at: input.received_at,\n      path: \"dian_xml\",\n      model: null,\n      attempt: 0,\n      cost_usd: 0,\n      cufe: document.cufe,\n      file_ext: input.pdf_key !== \"\" ? \"pdf\" : \"xml\"\n    };\n  }\n  return __toCommonJS(read_dian_invoice_exports);\n})();\nreturn [{ json: __node.run($input.first().json) }];\n"
+      },
+      "notes": "Why Code: parses the DIAN XML and the invoice embedded in it as text, which needs two XML reads, and applies the same tested rules as a model reply"
+    },
+    {
+      "id": "60000000-0000-4000-8000-000000000062",
+      "name": "Fall back to the PDF?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        940,
+        1260
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "version": 2,
+            "leftValue": "",
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "60000000-0062-4000-8000-0000000a0001",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "leftValue": "={{ $json.fallback === 'pdf' }}",
+              "rightValue": ""
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "60000000-0000-4000-8000-000000000063",
+      "name": "Attach PDF for fallback",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1180,
+        1260
+      ],
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "numberInputs": 2,
+        "options": {
+          "clashHandling": {
+            "values": {
+              "resolveClash": "preferLast",
+              "mergeMode": "deepMerge",
+              "overrideEmpty": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "60000000-0000-4000-8000-000000000064",
+      "name": "Sticky Note9",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -2120,
+        180
+      ],
+      "parameters": {
+        "width": 1500,
+        "height": 220,
+        "content": "## Open a ZIP\nA ZIP attachment (a DIAN e-invoice arrives as one) is unzipped, and Find DIAN files names its first XML and its first PDF. A ZIP that can't be opened, or holds neither, goes to review and files the ZIP itself. Use the document then hands every later step one document: the PDF as it came, or the ZIP's contents, with binary_key on the file to file in Drive (the PDF, else the XML)."
+      }
+    },
+    {
+      "id": "60000000-0000-4000-8000-000000000065",
+      "name": "Sticky Note10",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -240,
+        1040
+      ],
+      "parameters": {
+        "width": 1660,
+        "height": 180,
+        "content": "## Read the DIAN XML (no AI)\nReads the AttachedDocument's embedded invoice with a tested TypeScript reader, maps it to the invoice schema with its CUFE, and runs the same checks as a model reply, with no model call and no cost. Nothing verifies the XML's signature, so the ZIP's PDF is read too: its text must show the XML's number, NIT and total, or the invoice goes to review (with no PDF, too). A credit or debit note goes to review. XML that isn't a DIAN invoice falls back to the ZIP's PDF, or, with none, to review."
+      }
+    },
+    {
+      "id": "60000000-0000-4000-8000-000000000066",
+      "name": "Sticky Note11",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -1700,
+        1000
+      ],
+      "parameters": {
+        "width": 900,
+        "height": 180,
+        "content": "NOTE: Unzip runs inside the Compression node's own limits, which compose.yaml sets to 50 MB unzipped and 100 entries (docs/architecture.md, Security, explains them). A ZIP past either fails Unzip, and its error output files the ZIP for review as unreadable_zip."
+      }
+    },
+    {
+      "id": "60000000-0000-4000-8000-000000000067",
+      "name": "Has a PDF to compare?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        20,
+        1260
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "version": 2,
+            "leftValue": "",
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "60000000-0067-4000-8000-0000000a0001",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "leftValue": "={{ $json.pdf_key !== '' }}",
+              "rightValue": ""
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "60000000-0000-4000-8000-000000000068",
+      "name": "Read PDF text",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.2,
+      "position": [
+        240,
+        1420
+      ],
+      "parameters": {
+        "operation": "pdf",
+        "binaryPropertyName": "={{ $json.pdf_key }}",
+        "options": {
+          "joinPages": true,
+          "keepSource": "json",
+          "maxPages": "={{ $('When called').first().json.config.extraction.max_pages }}"
+        }
+      },
+      "onError": "continueErrorOutput"
     }
   ],
   "connections": {
@@ -1572,17 +2137,12 @@
       "main": [
         [
           {
-            "node": "Extract text",
+            "node": "Is ZIP?",
             "type": "main",
             "index": 0
           },
           {
-            "node": "Attach PDF for retry",
-            "type": "main",
-            "index": 0
-          },
-          {
-            "node": "Attach PDF for Drive",
+            "node": "Attach the ZIP",
             "type": "main",
             "index": 0
           }
@@ -1798,31 +2358,9 @@
       "main": [
         [
           {
-            "node": "Attach PDF for Drive",
+            "node": "Attach file for Drive",
             "type": "main",
             "index": 1
-          }
-        ]
-      ]
-    },
-    "Attach PDF for Drive": {
-      "main": [
-        [
-          {
-            "node": "Upload PDF",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Upload PDF": {
-      "main": [
-        [
-          {
-            "node": "Save Drive link",
-            "type": "main",
-            "index": 0
           }
         ]
       ]
@@ -1910,6 +2448,275 @@
         [
           {
             "node": "Prepare record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Attach file for Drive": {
+      "main": [
+        [
+          {
+            "node": "Upload file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload file": {
+      "main": [
+        [
+          {
+            "node": "Save Drive link",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is ZIP?": {
+      "main": [
+        [
+          {
+            "node": "Unzip",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Use the document",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Unzip": {
+      "main": [
+        [
+          {
+            "node": "Find DIAN files",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Skip: unreadable ZIP",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find DIAN files": {
+      "main": [
+        [
+          {
+            "node": "Has a file to read?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has a file to read?": {
+      "main": [
+        [
+          {
+            "node": "Use the document",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Skip: no invoice in ZIP",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Skip: unreadable ZIP": {
+      "main": [
+        [
+          {
+            "node": "Attach the ZIP",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Skip: no invoice in ZIP": {
+      "main": [
+        [
+          {
+            "node": "Attach the ZIP",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Attach the ZIP": {
+      "main": [
+        [
+          {
+            "node": "Use the document",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Use the document": {
+      "main": [
+        [
+          {
+            "node": "Route the document",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Attach PDF for retry",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Attach file for Drive",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Attach PDF for fallback",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route the document": {
+      "main": [
+        [
+          {
+            "node": "Prepare record",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Read XML",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Extract text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read XML": {
+      "main": [
+        [
+          {
+            "node": "Has a PDF to compare?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Describe the DIAN XML": {
+      "main": [
+        [
+          {
+            "node": "Read DIAN invoice",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read DIAN invoice": {
+      "main": [
+        [
+          {
+            "node": "Fall back to the PDF?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fall back to the PDF?": {
+      "main": [
+        [
+          {
+            "node": "Attach PDF for fallback",
+            "type": "main",
+            "index": 1
+          }
+        ],
+        [
+          {
+            "node": "Prepare record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Attach PDF for fallback": {
+      "main": [
+        [
+          {
+            "node": "Extract text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has a PDF to compare?": {
+      "main": [
+        [
+          {
+            "node": "Read PDF text",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Describe the DIAN XML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read PDF text": {
+      "main": [
+        [
+          {
+            "node": "Describe the DIAN XML",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Describe the DIAN XML",
             "type": "main",
             "index": 0
           }

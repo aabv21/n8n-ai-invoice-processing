@@ -338,3 +338,36 @@ test('the footer meets AA contrast and the stuck box has a full border, not a si
   expect(html).toContain('border:1px solid #d64545;background:#fdecea;');
   expect(html).not.toContain('border-left');
 });
+
+// An attachment intake-email doesn't read (neither a PDF nor a ZIP) is listed, not lost: a loose
+// XML or a renamed file may still be an invoice.
+const logo = { message_id: '18c2f0a1b2c3d4e5', file_name: 'image001.png', received_at: '2026-10-30 09:00' };
+test('lists the attachments it did not read, with their Bogota arrival time, in both languages', () => {
+  const html = run({ ...day, unsupported: 1, unsupported_attachments: [logo] }).html;
+  expect(html).toContain('>Attachments not read</h2>');
+  expect(html).toContain('Neither a PDF nor a ZIP, so the pipeline did not read them. Check that none is an invoice.');
+  // The file name links to its email in Gmail, since an Outlook logo's name rarely says which email it came with.
+  expect(html).toContain('<a href="https://mail.google.com/mail/u/0/#all/18c2f0a1b2c3d4e5">image001.png</a>');
+  expect(html).toContain('>2026-10-30 09:00</td>');
+  expect(html).toContain('>Received (Bogota)</th>');
+  const es = run({ ...day, team_locale: 'es', unsupported: 1, unsupported_attachments: [logo] }).html;
+  expect(es).toContain('>Adjuntos sin leer</h2>');
+  expect(es).toContain('No son PDF ni ZIP, así que el sistema no los leyó. Revise que ninguno sea una factura.');
+});
+test("escapes an unread attachment's file name and encodes its message id", () => {
+  const html = run({ ...day, unsupported: 1, unsupported_attachments: [{ ...logo, message_id: 'a"b/<c>', file_name: '<img src=x>.png' }] }).html;
+  expect(html).toContain('<a href="https://mail.google.com/mail/u/0/#all/a%22b%2F%3Cc%3E">&lt;img src=x&gt;.png</a>');
+  expect(html).not.toContain('<img src=x>');
+});
+test('an unread attachment with no message id is plain text', () =>
+  expect(run({ ...day, unsupported: 1, unsupported_attachments: [{ ...logo, message_id: '' }] }).html).toContain('>image001.png</td>'));
+test('says how many unread attachments the capped list leaves out', () => {
+  const html = run({ ...day, unsupported: 23, unsupported_attachments: Array.from({ length: 20 }, () => logo) }).html;
+  expect(html).toContain('>3 more not shown.</p>');
+  expect(run({ ...day, team_locale: 'es', unsupported: 23, unsupported_attachments: Array.from({ length: 20 }, () => logo) }).html)
+    .toContain('>3 más sin mostrar.</p>');
+});
+test('renders nothing about unread attachments when there are none, or when an older row has no count', () => {
+  expect(run({ ...day, unsupported: 0, unsupported_attachments: [] }).html).not.toContain('Attachments not read');
+  expect(run(day).html).not.toContain('Attachments not read');
+});
