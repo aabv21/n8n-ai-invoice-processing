@@ -16,7 +16,7 @@ More views: the [invoice sequence](docs/diagrams/invoice-sequence.svg), the [lif
 - Saves the invoice and its line items in Postgres, once per email and once per supplier invoice number, so a re-sent invoice becomes a `Duplicate`.
 - Files the PDF in Google Drive under `Invoices/<yyyy>/<mm>`, lists the invoice and its items in Google Sheets, and labels the email `Processed`, `Review`, or `Duplicate`.
 - Lets a reviewer correct a `Review` invoice in the `Invoices` tab and approve it by typing their name in `approved_by`: every 5 minutes the pipeline saves the corrected fields, marks it `ok`, and relabels the email `Processed`. A refused approval explains why in `approval_note`.
-- Emails the team a summary at 18:00 Bogota time: counts, totals by supplier, the invoices to review, what falls due in the next 7 days, and any event that didn't finish.
+- Emails the team a summary at 18:00 Bogota time: counts, the invoices still waiting for review (with the days each has waited, and a count of any older than 30 days), the invoices past their due date in the last 30 days, totals by supplier, what falls due in the next 7 days, and any event that didn't finish.
 
 [docs/architecture.md](docs/architecture.md) explains each part, every failure mode and its recovery, the scaling limits, and the design decisions. [docs/red-team.md](docs/red-team.md) treats the invoice PDF as untrusted input.
 
@@ -200,6 +200,7 @@ These need the connected Google and Anthropic accounts. Each row is one check, i
 | 31 | Approve from Sheets | Commands: row 31 below | Full expectation: row 31 below |
 | 32 | Evaluation run | Commands: row 32 below | Exit 0, every status and reason matches; record the field accuracy and the run cost |
 | 33 | Magdaport as supplier | Email `samples/eval/eval-06-magdaport-as-supplier.pdf` to the demo account | `Review`, and row 6's query shows `review_reasons` `{supplier_is_buyer}` |
+| 34 | Backlog and overdue | Row 18's command with `run_at` seven days ahead (`date -u -v+7d +%FT%TZ`; Linux `date -u -d '+7 days' +%FT%TZ`), with an invoice still in `review`; then with `team_locale: "es"` | The subject and tile count invoices waiting for review; review rows read "Waiting 7 days"; Overdue lists #1 "5 days overdue" and #2 "1 day overdue"; the same in Spanish |
 
 #### Live-check commands
 
@@ -332,7 +333,7 @@ docker compose exec -T postgres sh -c 'psql -U "$APP_DB_USER" -d app -At' <<< "S
 # then type 2026-02-30 in another review row's `issue_date`, with a name in `approved_by`, and wait 5 minutes
 ```
 
-Expected, in full: the row shows `status ok` and an empty `approval_note`; #5's email carries `Processed`, not `Review`; the query prints `ok|{}|<your name>|1356600.00|ok`; a summary generated within 24 hours of #5's arrival lists it under the totals and not under review (past that window it no longer appears at all). Also confirm that approving one of two review invoices in the same email leaves `Review` on the email. The second row stays in `review` and its `approval_note` reads `Not approved: Invalid issue date. Fix the cells and keep your name in approved_by.` Leaving `approved_by` filled after a refusal makes the next poll repeat the note, harmlessly.
+Expected, in full: the row shows `status ok` and an empty `approval_note`; #5's email carries `Processed`, not `Review`; the query prints `ok|{}|<your name>|1356600.00|ok`; a summary generated within 24 hours of #5's arrival lists it under the totals and not under review (after that it shows only under "Due in the next 7 days" and, once its due date has passed, under Overdue). Also confirm that approving one of two review invoices in the same email leaves `Review` on the email. The second row stays in `review` and its `approval_note` reads `Not approved: Invalid issue date. Fix the cells and keep your name in approved_by.` Leaving `approved_by` filled after a refusal makes the next poll repeat the note, harmlessly.
 
 **Row 32.**
 
@@ -410,6 +411,8 @@ Each item links to its row in the [failure table](docs/architecture.md#failure-m
 - **An extraction failure leaves the event unfinished**, with no invoice row, until someone retries the failed execution.
 - **A lost `Record event` response strands its attachment**, which shows only as unfinished, with no error email.
 - **One failure sends one alert per failed execution in the chain:** an extraction failure from a live poll alerts from `extract-invoice`, `process-invoice`, `intake-email` (at `Fail the batch`, once every attachment had its call), and `gmail-entry`. Count incidents by execution.
+- **"Overdue" means past the due date, not unpaid.** Nothing records payment, so a paid invoice stays in the summary's Overdue section until its due date is more than 30 days back. The review and overdue lists show the oldest 20 and say how many more there are.
+- **Nothing can dismiss a review invoice that can never be approved** (a credit note, your own invoice, a quotation). The summary lists review invoices for 30 days, then drops them from the list and keeps them in a count line, "N more have waited over 30 days", until someone changes their status in the database.
 - **The 18:00 cron fails every day until a Gmail credential exists**, since `Email summary` and the error alert both need Gmail.
 - **A missed 18:00 run is skipped**, not caught up, so its 24 hours never appear in a report.
 - **The cost table is still pending:** the figures come from the first live run (`pnpm run cost`), so the status line's "complete" covers the code, not measured costs.
