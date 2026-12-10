@@ -11,6 +11,10 @@ updates:
       semver-major-days: 14
       semver-minor-days: 7
       semver-patch-days: 7
+    groups:
+      # One weekly PR for every minor and patch bump; a major still comes alone, for its own review.
+      minor-and-patch:
+        update-types: ['minor', 'patch']
     ignore:
       # NOTE: @types/node follows the Node LTS major (24); a newer major types APIs this Node
       # lacks. Move it by hand with the next Node LTS major.
@@ -29,10 +33,11 @@ updates:
     cooldown:
       default-days: 7
     groups:
-      # CodeQL fails when its init and analyze steps run different versions, so they move together.
-      codeql-action:
+      # One weekly PR for every action. It also keeps CodeQL's init and analyze steps on one version,
+      # which CodeQL requires.
+      actions:
         patterns:
-          - 'github/codeql-action*'
+          - '*'
 
   - package-ecosystem: docker-compose
     directory: /
@@ -41,6 +46,11 @@ updates:
       interval: weekly
     cooldown:
       default-days: 7
+    groups:
+      # One weekly PR for every image tag or digest bump the ignore rules let through.
+      images:
+        patterns:
+          - '*'
     ignore:
       # NOTE: n8n tags beta and stable releases with the same plain semver (no -beta suffix), so
       # Dependabot can't tell them apart. Minor and major bumps are reviewed and pinned by hand.

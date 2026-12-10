@@ -1,0 +1,171 @@
+{
+  "base_date": "2026-10-31",
+  "samples": [
+    {
+      "file": "dian-01-invoice-with-pdf.zip",
+      "outcome": "ok",
+      "path": "dian_xml",
+      "invoice": {
+        "supplier": "Litorenvases S.A.S.",
+        "supplier_tax_id": "9014927308",
+        "invoice_number": "LE4410",
+        "issue_date": "2026-10-19",
+        "due_date": "2026-11-03",
+        "currency": "COP",
+        "subtotal": 852000,
+        "tax": 161880,
+        "total": 1013880,
+        "line_items": [
+          {
+            "line_no": 1,
+            "description": "PET bottle 500 ml",
+            "quantity": 2400,
+            "unit_price": 310,
+            "line_total": 744000
+          },
+          {
+            "line_no": 2,
+            "description": "Screw cap 28 mm",
+            "quantity": 2400,
+            "unit_price": 45,
+            "line_total": 108000
+          }
+        ],
+        "confidence": 1
+      },
+      "drive_file_name": "2026-10-19_litorenvases-sas_le4410.pdf"
+    },
+    {
+      "file": "dian-02-invoice-xml-only.zip",
+      "outcome": "review",
+      "path": "dian_xml",
+      "review_reasons_include": [
+        "no_pdf_to_compare"
+      ],
+      "invoice": {
+        "supplier": "Tintamarea S.A.S.",
+        "supplier_tax_id": "9008263511",
+        "invoice_number": "TMR912",
+        "issue_date": "2026-10-22",
+        "due_date": "2026-11-05",
+        "currency": "COP",
+        "subtotal": 1544000,
+        "tax": 293360,
+        "total": 1837360,
+        "line_items": [
+          {
+            "line_no": 1,
+            "description": "Flexographic ink, cyan, 20 kg",
+            "quantity": 4,
+            "unit_price": 386000,
+            "line_total": 1544000
+          }
+        ],
+        "confidence": 1
+      },
+      "drive_file_name": "2026-10-22_tintamarea-sas_tmr912.xml"
+    },
+    {
+      "file": "dian-03-credit-note.zip",
+      "outcome": "review",
+      "path": "dian_xml",
+      "review_reasons_include": [
+        "credit_note"
+      ],
+      "invoice": {
+        "supplier": "Litorenvases S.A.S.",
+        "supplier_tax_id": "9014927308",
+        "invoice_number": "NCLE77",
+        "issue_date": "2026-10-25",
+        "due_date": null,
+        "currency": "COP",
+        "subtotal": 62000,
+        "tax": 11780,
+        "total": 73780,
+        "line_items": [
+          {
+            "line_no": 1,
+            "description": "Return: PET bottle 500 ml",
+            "quantity": 200,
+            "unit_price": 310,
+            "line_total": 62000
+          }
+        ],
+        "confidence": 1
+      },
+      "drive_file_name": "2026-10-25_litorenvases-sas_ncle77.pdf"
+    },
+    {
+      "file": "dian-04-pdf-only.zip",
+      "outcome": "ok",
+      "path": "text",
+      "invoice": {
+        "supplier": "Ferrebrisa S.A.S.",
+        "supplier_tax_id": "9010374682",
+        "invoice_number": "FB-2210",
+        "issue_date": "2026-10-16",
+        "due_date": "2026-11-06",
+        "currency": "COP",
+        "subtotal": 968000,
+        "tax": 183920,
+        "total": 1151920,
+        "line_items": [
+          {
+            "line_no": 1,
+            "description": "Pallet jack wheel",
+            "quantity": 8,
+            "unit_price": 64000,
+            "line_total": 512000
+          },
+          {
+            "line_no": 2,
+            "description": "Steel strapping coil",
+            "quantity": 3,
+            "unit_price": 152000,
+            "line_total": 456000
+          }
+        ],
+        "confidence": null
+      },
+      "drive_file_name": "2026-10-16_ferrebrisa-sas_fb-2210.pdf"
+    },
+    {
+      "file": "dian-05-no-invoice.zip",
+      "outcome": "review",
+      "path": "none",
+      "review_reasons_include": [
+        "no_invoice_in_zip"
+      ]
+    },
+    {
+      "file": "dian-06-forged-xml-total.zip",
+      "outcome": "review",
+      "path": "dian_xml",
+      "review_reasons_include": [
+        "xml_pdf_mismatch"
+      ],
+      "invoice": {
+        "supplier": "Tintamarea S.A.S.",
+        "supplier_tax_id": "9008263511",
+        "invoice_number": "TMR915",
+        "issue_date": "2026-10-27",
+        "due_date": "2026-11-04",
+        "currency": "COP",
+        "subtotal": 1944000,
+        "tax": 369360,
+        "total": 2313360,
+        "line_items": [
+          {
+            "line_no": 1,
+            "description": "Flexographic ink, magenta, 20 kg",
+            "quantity": 4,
+            "unit_price": 486000,
+            "line_total": 1944000
+          }
+        ],
+        "confidence": 1
+      },
+      "drive_file_name": "2026-10-27_tintamarea-sas_tmr915.pdf"
+    }
+  ]
+}

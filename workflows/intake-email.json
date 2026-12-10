@@ -153,8 +153,8 @@
     },
     {
       "id": "80000000-0000-4000-8000-000000000007",
-      "name": "Keep PDFs",
-      "type": "n8n-nodes-base.filter",
+      "name": "PDF or ZIP?",
+      "type": "n8n-nodes-base.if",
       "typeVersion": 2.4,
       "position": [
         980,
@@ -165,28 +165,20 @@
           "options": {
             "version": 2,
             "leftValue": "",
-            "caseSensitive": false,
+            "caseSensitive": true,
             "typeValidation": "strict"
           },
-          "combinator": "or",
+          "combinator": "and",
           "conditions": [
             {
-              "id": "80000000-0007-4000-8000-0000000a0001",
+              "id": "80000000-0007-4000-8000-0000000a0003",
               "operator": {
-                "type": "string",
-                "operation": "equals"
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
               },
-              "leftValue": "={{ $json.mime_type }}",
-              "rightValue": "application/pdf"
-            },
-            {
-              "id": "80000000-0007-4000-8000-0000000a0002",
-              "operator": {
-                "type": "string",
-                "operation": "endsWith"
-              },
-              "leftValue": "={{ $json.file_name }}",
-              "rightValue": ".pdf"
+              "leftValue": "={{ $json.kind !== 'other' }}",
+              "rightValue": ""
             }
           ]
         },
@@ -242,18 +234,18 @@
     },
     {
       "id": "80000000-0000-4000-8000-000000000017",
-      "name": "Mark as PDF",
+      "name": "Classify attachment",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1680,
+        840,
         460
       ],
-      "notes": "Why Code: rewrites the attachment's binary MIME type, which no native node can change",
+      "notes": "Why Code: sorts the attachment into a PDF, a ZIP or other and rewrites its binary MIME type and extension, which no native node can change",
       "parameters": {
         "mode": "runOnceForEachItem",
         "language": "javaScript",
-        "jsCode": "// Why Code: rewrites the attachment's binary MIME type, which no native node can change. Generated from src/nodes/mark-as-pdf.ts by pnpm run build:workflows; edit the source.\n\"use strict\";\nvar __node = (() => {\n  var __defProp = (obj, key, desc) => { obj[key] = desc && \"get\" in desc ? desc.get() : desc.value; return obj; };\n  var __getOwnPropDesc = Object.getOwnPropertyDescriptor;\n  var __getOwnPropNames = Object.getOwnPropertyNames;\n  var __hasOwnProp = Object.prototype.hasOwnProperty;\n  var __export = (target, all) => {\n    for (var name in all)\n      __defProp(target, name, { get: all[name], enumerable: true });\n  };\n  var __copyProps = (to, from, except, desc) => {\n    if (from && typeof from === \"object\" || typeof from === \"function\") {\n      for (let key of __getOwnPropNames(from))\n        if (!__hasOwnProp.call(to, key) && key !== except)\n          __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });\n    }\n    return to;\n  };\n  var __toCommonJS = (mod) => __copyProps(__defProp({}, \"__esModule\", { value: true }), mod);\n\n  // src/nodes/mark-as-pdf.ts\n  var mark_as_pdf_exports = {};\n  __export(mark_as_pdf_exports, {\n    run: () => run\n  });\n  var PDF = \"application/pdf\";\n  var GENERIC = \"application/octet-stream\";\n  function run(item) {\n    const key = item.json.binary_key;\n    const entry = Object.hasOwn(item.binary, key) ? item.binary[key] : void 0;\n    if (!entry) throw new Error(`Mark as PDF: binary ${key} is missing`);\n    if (entry.mimeType !== GENERIC) return item;\n    return {\n      json: { ...item.json, mime_type: PDF },\n      binary: { ...item.binary, [key]: { ...entry, mimeType: PDF } }\n    };\n  }\n  return __toCommonJS(mark_as_pdf_exports);\n})();\nreturn __node.run($input.item);\n"
+        "jsCode": "// Why Code: sorts the attachment into a PDF, a ZIP or other and rewrites its binary MIME type and extension, which no native node can change. Generated from src/nodes/classify-attachment.ts by pnpm run build:workflows; edit the source.\n\"use strict\";\nvar __node = (() => {\n  var __defProp = (obj, key, desc) => { obj[key] = desc && \"get\" in desc ? desc.get() : desc.value; return obj; };\n  var __getOwnPropDesc = Object.getOwnPropertyDescriptor;\n  var __getOwnPropNames = Object.getOwnPropertyNames;\n  var __hasOwnProp = Object.prototype.hasOwnProperty;\n  var __export = (target, all) => {\n    for (var name in all)\n      __defProp(target, name, { get: all[name], enumerable: true });\n  };\n  var __copyProps = (to, from, except, desc) => {\n    if (from && typeof from === \"object\" || typeof from === \"function\") {\n      for (let key of __getOwnPropNames(from))\n        if (!__hasOwnProp.call(to, key) && key !== except)\n          __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });\n    }\n    return to;\n  };\n  var __toCommonJS = (mod) => __copyProps(__defProp({}, \"__esModule\", { value: true }), mod);\n\n  // src/nodes/classify-attachment.ts\n  var classify_attachment_exports = {};\n  __export(classify_attachment_exports, {\n    run: () => run\n  });\n  var PDF = \"application/pdf\";\n  var ZIP = \"application/zip\";\n  var GENERIC = \"application/octet-stream\";\n  var ZIP_TYPES = /* @__PURE__ */ new Set([ZIP, \"application/x-zip-compressed\", \"application/x-zip\"]);\n  function kindOf(entry) {\n    const name = (entry.fileName ?? \"\").toLowerCase();\n    if (entry.mimeType === PDF || name.endsWith(\".pdf\")) return \"pdf\";\n    if (ZIP_TYPES.has(entry.mimeType) || name.endsWith(\".zip\")) return \"zip\";\n    return \"other\";\n  }\n  function run(item) {\n    const key = item.json.binary_key;\n    const entry = Object.hasOwn(item.binary, key) ? item.binary[key] : void 0;\n    if (!entry) throw new Error(`Classify attachment: binary ${key} is missing`);\n    const kind = kindOf(entry);\n    if (kind === \"other\") return { ...item, json: { ...item.json, kind } };\n    const mimeType = entry.mimeType !== GENERIC ? entry.mimeType : kind === \"pdf\" ? PDF : ZIP;\n    const relabeled = kind === \"zip\" ? { ...entry, mimeType, fileExtension: \"zip\" } : { ...entry, mimeType };\n    return {\n      json: { ...item.json, mime_type: mimeType, kind },\n      binary: { ...item.binary, [key]: relabeled }\n    };\n  }\n  return __toCommonJS(classify_attachment_exports);\n})();\nreturn __node.run($input.item);\n"
       }
     },
     {
@@ -283,7 +275,8 @@
             "binary_key": "={{ $json.binary_key }}",
             "file_name": "={{ $json.file_name }}",
             "received_at": "={{ $json.received_at }}",
-            "ai_spent_usd": "={{ $json.ai_spent_usd }}"
+            "ai_spent_usd": "={{ $json.ai_spent_usd }}",
+            "kind": "={{ $json.kind }}"
           },
           "schema": [
             {
@@ -348,6 +341,15 @@
               "display": true,
               "type": "number",
               "canBeUsedToMatch": true
+            },
+            {
+              "id": "kind",
+              "displayName": "kind",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
             }
           ],
           "matchingColumns": [],
@@ -400,7 +402,7 @@
       "parameters": {
         "width": 600,
         "height": 150,
-        "content": "## One item per PDF\nSplits each email into one item per attachment, then keeps only what the rest of the workflow needs: a stable event id, the message id, which binary holds the file, and its name and MIME type."
+        "content": "## One item per attachment\nSplits each email into one item per attachment, then keeps only what the rest of the workflow needs: a stable event id, the message id, which binary holds the file, and its name and MIME type. Classify attachment sorts each one into a PDF, a ZIP (a DIAN e-invoice), or other."
       }
     },
     {
@@ -415,7 +417,7 @@
       "parameters": {
         "width": 900,
         "height": 150,
-        "content": "## Idempotency gate\nKeeps only PDF attachments, records each one's event id once, and lets through only the attachments that were newly recorded - so a re-polled or re-delivered attachment never reaches Process invoice twice."
+        "content": "## Idempotency gate\nRecords each PDF or ZIP attachment's event id once and lets through only the attachments that were newly recorded - so a re-polled or re-delivered attachment never reaches Process invoice twice. Any other attachment (a logo, a loose XML) is recorded once as unsupported, so the daily summary lists it instead of it disappearing unseen."
       }
     },
     {
@@ -446,6 +448,34 @@
         "width": 640,
         "height": 220,
         "content": "NOTE: if this INSERT commits but its response is lost, a retry (this node's own, or a UI retry of the whole execution) hits ON CONFLICT DO NOTHING, which the node reports as a bare {success: true} item with no event_id. Keep new attachments then drops it, so the event is never processed and shows only as unfinished, with no error email. Recovery: delete that event's row from processed_events, then forward the source email again so Gmail delivers it as new mail."
+      }
+    },
+    {
+      "id": "80000000-0000-4000-8000-000000000018",
+      "name": "Record unsupported attachment",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        1080,
+        860
+      ],
+      "parameters": {
+        "resource": "database",
+        "operation": "executeQuery",
+        "query": "-- Records an attachment intake-email doesn't read (neither a PDF nor a ZIP, such as a signature\n-- logo or a loose XML) as a finished event with outcome 'unsupported', so the daily summary lists\n-- it instead of it disappearing unseen. Once per attachment: a re-delivered email hits ON CONFLICT\n-- DO NOTHING, which n8n's Postgres node reports as one {success: true} item; nothing reads it.\n-- Parameters, in order: event_id (text), file_name (text)\nINSERT INTO processed_events (source, event_id, file_name, outcome)\nVALUES ('gmail', $1, $2, 'unsupported')\nON CONFLICT DO NOTHING;\n",
+        "options": {
+          "queryReplacement": "={{ $json.event_id }},{{ $json.file_name }}",
+          "queryBatching": "independently"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000,
+      "credentials": {
+        "postgres": {
+          "id": "mgpCredAppDb0001",
+          "name": "App DB"
+        }
       }
     }
   ],
@@ -514,23 +544,7 @@
       "main": [
         [
           {
-            "node": "Keep PDFs",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Keep PDFs": {
-      "main": [
-        [
-          {
-            "node": "Record event",
-            "type": "main",
-            "index": 0
-          },
-          {
-            "node": "Keep new attachments",
+            "node": "Classify attachment",
             "type": "main",
             "index": 0
           }
@@ -552,7 +566,7 @@
       "main": [
         [
           {
-            "node": "Mark as PDF",
+            "node": "Process invoice",
             "type": "main",
             "index": 0
           }
@@ -571,11 +585,34 @@
         ]
       ]
     },
-    "Mark as PDF": {
+    "Classify attachment": {
       "main": [
         [
           {
-            "node": "Process invoice",
+            "node": "PDF or ZIP?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PDF or ZIP?": {
+      "main": [
+        [
+          {
+            "node": "Record event",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Keep new attachments",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Record unsupported attachment",
             "type": "main",
             "index": 0
           }

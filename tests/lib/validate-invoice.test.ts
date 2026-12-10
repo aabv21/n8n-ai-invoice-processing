@@ -1,6 +1,6 @@
-import { expect, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { EMPTY_INVOICE, type NormalizedInvoice, type ValidationRules } from '../../src/lib/invoice.ts';
-import { validateInvoice } from '../../src/lib/validate-invoice.ts';
+import { checkReading, validateInvoice } from '../../src/lib/validate-invoice.ts';
 
 const valid: NormalizedInvoice = {
   supplier: 'Bolsamar Empaques S.A.S.', supplier_tax_id: '9013845522', invoice_number: 'BE-2041',
@@ -87,3 +87,17 @@ test('a null line_total is line_items_incomplete, not a silent pass', () =>
   expect(validateInvoice({ ...valid, line_items: [{ ...valid.line_items[0]!, line_total: null }] }, rules, today)).toEqual(['line_items_incomplete']));
 test('no line items and no subtotal reports only the missing subtotal, not line_items_incomplete', () =>
   expect(validateInvoice({ ...valid, line_items: [], subtotal: null }, rules, today)).toEqual(['missing_subtotal']));
+
+// The one place a raw reading (a model reply, or a DIAN document's fields) becomes an invoice and
+// its reasons, so the Code nodes that read either never apply the rules differently.
+describe('checkReading', () => {
+  const raw = {
+    ...valid, supplier_tax_id: '901.384.552-2',
+    line_items: valid.line_items.map((item) => ({ description: item.description, quantity: item.quantity, unit_price: item.unit_price, line_total: item.line_total })),
+  };
+  test('normalizes the reading and applies every rule', () => expect(checkReading(raw, rules, today)).toEqual({ invoice: valid, reasons: [] }));
+  test("a field reported invalid isn't also reported missing", () =>
+    expect(checkReading({ ...raw, issue_date: '2026-02-30', currency: 'EUR' }, rules, today).reasons).toEqual(['invalid_issue_date', 'invalid_currency']));
+  test('an out-of-range amount suppresses only the missing reason of the field it emptied', () =>
+    expect(checkReading({ ...raw, total: 1e17 }, rules, today).reasons).toEqual(['amount_out_of_range']));
+});

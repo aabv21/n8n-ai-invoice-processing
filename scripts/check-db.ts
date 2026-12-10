@@ -100,6 +100,8 @@ export interface Probe {
 }
 
 const PROBE_EVENT = 'check-db-probe:attachment_0';
+/** A CUFE-shaped value (96 hex characters) that no real DIAN invoice carries. */
+const PROBE_CUFE = 'c'.repeat(96);
 const PROBE_INVOICE = JSON.stringify({
   supplier: 'Check DB Probe S.A.S.',
   supplier_tax_id: '9999999999',
@@ -131,13 +133,14 @@ function isRef(param: string): string | undefined {
  */
 export const PROBES: readonly Probe[] = [
   { file: 'intake-email.json', node: 'Record event', params: [PROBE_EVENT, 'check-db-probe.pdf'] },
+  { file: 'intake-email.json', node: 'Record unsupported attachment', params: ['check-db-probe:attachment_1', 'check-db-probe.png'] },
   {
     file: 'process-invoice.json',
     node: 'Save invoice',
-    params: [PROBE_EVENT, 'gm-check-db-probe', '2026-01-01T00:00:00Z', 'ok', '[]', 'text', 'claude-haiku-5-5', '1', PROBE_INVOICE, '{}', 'check-db-probe.pdf', '2026/01', '0'],
+    params: [PROBE_EVENT, 'gm-check-db-probe', '2026-01-01T00:00:00Z', 'ok', '[]', 'text', 'claude-haiku-5-5', '1', PROBE_INVOICE, '{}', 'check-db-probe.pdf', '2026/01', '0', PROBE_CUFE],
     captureAs: 'probe_',
   },
-  { file: 'process-invoice.json', node: 'Look up the original', params: ['9999999999', 'CHECK-DB-PROBE'] },
+  { file: 'process-invoice.json', node: 'Look up the original', params: ['9999999999', 'CHECK-DB-PROBE', PROBE_CUFE] },
   { file: 'process-invoice.json', node: 'Record duplicate', params: [PROBE_EVENT, 'duplicate', ref('probe_invoice_id')] },
   { file: 'process-invoice.json', node: 'Save Drive link', params: [ref('probe_invoice_id'), 'check-db-probe-file-id', 'https://drive.google.com/file/d/check-db-probe/view'] },
   { file: 'process-invoice.json', node: 'Record AI cost', params: [PROBE_EVENT, '0.004'] },

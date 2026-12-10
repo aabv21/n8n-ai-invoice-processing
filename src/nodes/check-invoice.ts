@@ -1,12 +1,11 @@
 // Parses the model reply and applies ordered invoice rules that must yield one verdict. Pure: no
 // I/O, no clock - `rules` and `today` arrive from the caller, never read ambiently.
 import { callCostUsd, type CallUsage } from '../lib/ai-cost.ts';
-import type { CheckOutput, ReviewReason, ValidationRules } from '../lib/invoice.ts';
-import { normalizeInvoice } from '../lib/normalize-invoice.ts';
+import type { CheckOutput, ValidationRules } from '../lib/invoice.ts';
 import { parseReply } from '../lib/parse-reply.ts';
 import { shouldRetry } from '../lib/retry-policy.ts';
 import { emptyInvoice, roundTo } from '../lib/util.ts';
-import { validateInvoice } from '../lib/validate-invoice.ts';
+import { checkReading } from '../lib/validate-invoice.ts';
 
 export interface CheckInput {
   reply?: unknown;
@@ -38,20 +37,7 @@ export function run(input: CheckInput): CheckOutput {
     return { status: 'review', reasons: [parsed.reason], retry: shouldRetry([parsed.reason], input.path), invoice: emptyInvoice(), raw: null, ...echoOf(input) };
   }
 
-  const { invoice, reasons: normalizeReasons } = normalizeInvoice(parsed.value);
-  const validateReasons = validateInvoice(invoice, input.rules, input.today);
-
-  // A field already reported as invalid (bad format, or out of range) isn't also reported as
-  // missing: that would be one defect under two names.
-  const suppressed: ReviewReason[] = [];
-  if (normalizeReasons.includes('invalid_issue_date')) suppressed.push('missing_issue_date');
-  if (normalizeReasons.includes('invalid_currency')) suppressed.push('missing_currency');
-  if (normalizeReasons.includes('amount_out_of_range')) {
-    if (invoice.subtotal === null) suppressed.push('missing_subtotal');
-    if (invoice.tax === null) suppressed.push('missing_tax');
-    if (invoice.total === null) suppressed.push('missing_total');
-  }
-  const reasons = [...normalizeReasons, ...validateReasons.filter((r) => !suppressed.includes(r))];
+  const { invoice, reasons } = checkReading(parsed.value, input.rules, input.today);
 
   return { status: reasons.length === 0 ? 'ok' : 'review', reasons, retry: shouldRetry(reasons, input.path), invoice, raw: parsed.value, ...echoOf(input) };
 }

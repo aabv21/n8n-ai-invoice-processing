@@ -255,3 +255,36 @@ describe('004_source_check.sql', () => {
     for (const value of [...filtered, ...updateFilters]) expect(checkValues()).toContain(value);
   });
 });
+
+describe('007_dian_invoices.sql', () => {
+  const sql = readFileSync('db/migrations/007_dian_invoices.sql', 'utf8');
+  const CHECKS = { extraction_path: /CHECK \(extraction_path IN \(([^)]*)\)\)/, outcome: /CHECK \(outcome IN \(([^)]*)\)\)/ } as const;
+  const listIn = (column: keyof typeof CHECKS): string[] => {
+    const list = CHECKS[column].exec(sql)?.[1] ?? '';
+    return [...list.matchAll(/'([a-z_]+)'/g)].map((m) => m[1] ?? '');
+  };
+
+  it('adds the CUFE column and its unique index, guarded so a second run adds nothing', () => {
+    expect(sql).toContain('ALTER TABLE invoices ADD COLUMN IF NOT EXISTS cufe text;');
+    expect(sql).toContain('CREATE UNIQUE INDEX IF NOT EXISTS invoices_cufe_key ON invoices (cufe);');
+  });
+
+  it("replaces the baseline's inline CHECKs by the names Postgres gave them", () => {
+    expect(sql).toContain('DROP CONSTRAINT IF EXISTS invoices_extraction_path_check;');
+    expect(sql).toContain('DROP CONSTRAINT IF EXISTS processed_events_outcome_check;');
+  });
+
+  it('keeps every baseline extraction path and adds dian_xml', () => {
+    const baseline = /extraction_path\s+text NOT NULL CHECK \(extraction_path IN \(([^)]*)\)\)/.exec(readFileSync('db/schema.sql', 'utf8'))?.[1] ?? '';
+    for (const value of [...baseline.matchAll(/'([a-z_]+)'/g)].map((m) => m[1] ?? '')) expect(listIn('extraction_path')).toContain(value);
+    expect(listIn('extraction_path')).toContain('dian_xml');
+  });
+
+  it('keeps every baseline outcome and covers the one record-unsupported.sql writes', () => {
+    const baseline = /outcome\s+text CHECK \(outcome IN \(([^)]*)\)\)/.exec(readFileSync('db/schema.sql', 'utf8'))?.[1] ?? '';
+    for (const value of [...baseline.matchAll(/'([a-z_]+)'/g)].map((m) => m[1] ?? '')) expect(listIn('outcome')).toContain(value);
+    const written = /VALUES\s*\('gmail',\s*\$1,\s*\$2,\s*'([a-z_]+)'\)/.exec(readFileSync('db/queries/record-unsupported.sql', 'utf8'))?.[1];
+    expect(written).toBe('unsupported');
+    expect(listIn('outcome')).toContain(written);
+  });
+});

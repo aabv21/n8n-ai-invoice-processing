@@ -3,11 +3,13 @@ import { nodeOf, sourcesOf, workflowFile } from '../helpers/workflow-file.ts';
 
 const wf = workflowFile('gmail-entry.json');
 
-test('the trigger polls labeled PDFs every minute, read or unread', () => expect(nodeOf(wf, 'Gmail Trigger')).toMatchObject({
+// A DIAN e-invoice arrives as a ZIP, often with no loose PDF, so the query takes either; Gmail's
+// {a b} is an OR.
+test('the trigger polls labeled PDFs and ZIPs every minute, read or unread', () => expect(nodeOf(wf, 'Gmail Trigger')).toMatchObject({
   typeVersion: 1.4,
   parameters: {
     simple: false, maxResults: 10, pollTimes: { item: [{ mode: 'everyMinute' }] },
-    filters: { q: 'label:invoices has:attachment filename:pdf -label:processed -label:review -label:duplicate', readStatus: 'both' },
+    filters: { q: 'label:invoices has:attachment {filename:pdf filename:zip} -label:processed -label:review -label:duplicate', readStatus: 'both' },
     options: { downloadAttachments: true, dataPropertyAttachmentsPrefixName: 'attachment_' } } }));
 
 test('the whole poll feeds Hand to intake, nothing else', () =>

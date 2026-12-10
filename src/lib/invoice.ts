@@ -28,9 +28,24 @@ export type ReviewReason =
   | 'too_many_pages'
   | 'too_much_text'
   | 'unreadable_pdf'
-  | 'ai_budget_exceeded';
+  | 'ai_budget_exceeded'
+  | 'credit_note'
+  | 'debit_note'
+  | 'buyer_mismatch'
+  | 'unreadable_zip'
+  | 'no_invoice_in_zip'
+  | 'xml_pdf_mismatch'
+  | 'no_pdf_to_compare'
+  | 'missing_buyer_tax_id'
+  | 'cufe_conflict';
 
-export type SkipReason = Extract<ReviewReason, 'too_many_pages' | 'too_much_text' | 'unreadable_pdf' | 'ai_budget_exceeded'>;
+export type SkipReason = Extract<
+  ReviewReason,
+  'too_many_pages' | 'too_much_text' | 'unreadable_pdf' | 'ai_budget_exceeded' | 'unreadable_zip' | 'no_invoice_in_zip'
+>;
+
+/** The file filed in Drive: the PDF, the DIAN XML when a ZIP holds no PDF, or the ZIP itself when neither can be read. */
+export type FileExtension = 'pdf' | 'xml' | 'zip';
 
 export interface LineItem {
   line_no: number;
@@ -105,9 +120,22 @@ export interface CheckOutput {
   cost_usd: number;
 }
 
+/** A DIAN e-invoice read from its XML: no model call, so no retry, no model, and no cost. */
+export interface DianVerdict extends Omit<CheckOutput, 'path' | 'model' | 'attempt' | 'retry'> {
+  retry: false;
+  path: 'dian_xml';
+  model: null;
+  attempt: 0;
+  /** The invoice's CUFE, its duplicate key; null for a credit or debit note. */
+  cufe: string | null;
+  file_ext: 'pdf' | 'xml';
+}
+
 export interface InvoiceRecord extends Omit<CheckOutput, 'path' | 'model' | 'attempt'> {
-  path: 'text' | 'vision' | 'none';
+  path: 'text' | 'vision' | 'none' | 'dian_xml';
   model: string | null;
   attempt: 0 | 1 | 2;
+  /** Only a DIAN invoice read from its XML has one. */
+  cufe: string | null;
   file: { name: string; folder: string };
 }
