@@ -2,7 +2,7 @@ name: magdaport-invoices
 
 services:
   postgres:
-    image: postgres:17-alpine@sha256:266d3c257594e195b309ae9d1805e54c788f1d7b375f56bf6c367aac6c917e7b
+    image: postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
     restart: unless-stopped
     security_opt:
       - no-new-privileges:true
@@ -68,7 +68,7 @@ services:
   # NOTE: trust auth would be unsafe for the app and n8n databases, but this one is opt-in
   # (profile `test`), tmpfs-backed, bound to 127.0.0.1, and used only by `pnpm run test:db`.
   testdb:
-    image: postgres:17-alpine@sha256:266d3c257594e195b309ae9d1805e54c788f1d7b375f56bf6c367aac6c917e7b
+    image: postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
     profiles: [test]
     security_opt:
       - no-new-privileges:true
