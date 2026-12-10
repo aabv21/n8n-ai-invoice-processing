@@ -120,6 +120,24 @@ interface SummaryStrings {
   totalsHeading: string;
   reviewHeading: string;
   dueHeading: string;
+  /** Over the overdue list, and the line under it saying what overdue means. */
+  overdueHeading: string;
+  overdueNote: string;
+  /** Under the review list when the query's cap leaves some out: "{count}" is how many. Says where the rest are. */
+  reviewMore: string;
+  /** Under the review list: "{count}" invoices that arrived over 30 days ago and are only counted. */
+  reviewStale: string;
+  /** The same line when no recent review row is listed, so "more" would have nothing to follow. */
+  reviewStaleOnly: string;
+  /** A review row's age, in Bogota calendar days; "{count}" is the number of days. */
+  waitingToday: string;
+  waitingOne: string;
+  waitingMany: string;
+  /** An overdue row's lateness, in days. */
+  overdueOne: string;
+  overdueMany: string;
+  /** Before the long due date in an overdue row. */
+  overdueDue: string;
   none: string;
   pdfLink: string;
   /** A PDF link in a row with an invoice number: "{number}" is the number, so each link has its own accessible name. */
@@ -143,10 +161,10 @@ export const SUMMARY_STRINGS: Record<'en' | 'es', SummaryStrings> = {
   en: {
     title: 'Magdaport invoices',
     subjectArrived: 'arrived',
-    subjectReview: 'to review',
+    subjectReview: 'waiting for review',
     arrived: 'Arrived',
     ok: 'Processed',
-    review: 'Review',
+    review: 'Waiting for review',
     duplicates: 'Duplicates',
     aiCost: 'Estimated AI cost',
     unfinishedOne: '1 invoice did not finish processing. Open n8n\'s failed executions, fix the cause, and retry them.',
@@ -158,13 +176,24 @@ export const SUMMARY_STRINGS: Record<'en' | 'es', SummaryStrings> = {
     totalsHeading: 'Totals by supplier',
     reviewHeading: 'Invoices to review',
     dueHeading: 'Due in the next 7 days',
+    overdueHeading: 'Overdue',
+    overdueNote: "Invoices whose due date passed in the last 30 days. Payments aren't recorded here, so some may already be paid.",
+    reviewMore: 'Another {count} are waiting; filter the Invoices tab by status review to see them all.',
+    reviewStale: '{count} more have waited over 30 days and are not listed.',
+    reviewStaleOnly: '{count} have waited over 30 days and are not listed.',
+    waitingToday: 'Arrived today',
+    waitingOne: 'Waiting 1 day',
+    waitingMany: 'Waiting {count} days',
+    overdueOne: '1 day overdue',
+    overdueMany: '{count} days overdue',
+    overdueDue: 'Due',
     none: 'None.',
     pdfLink: 'PDF',
     pdfLinkNumbered: 'PDF, No. {number}',
     stuckOne: 'stuck',
     stuckMany: 'stuck',
     reviewNone: 'Nothing needs review.',
-    footer: 'This report covers the 24 hours before it was generated.',
+    footer: 'Counts and totals cover the 24 hours before this report; the review and overdue lists include older invoices.',
     totalsColumns: { supplier: 'Supplier', invoices: 'Invoices', total: 'Total' },
     reviewColumns: { supplier: 'Supplier', invoiceNumber: 'Invoice number', total: 'Total' },
     dueColumns: { supplier: 'Supplier', invoiceNumber: 'Invoice number', due: 'Due', total: 'Total' },
@@ -176,10 +205,10 @@ export const SUMMARY_STRINGS: Record<'en' | 'es', SummaryStrings> = {
   es: {
     title: 'Facturas Magdaport',
     subjectArrived: 'recibidas',
-    subjectReview: 'por revisar',
+    subjectReview: 'esperando revisión',
     arrived: 'Recibidas',
     ok: 'Procesadas',
-    review: 'Por revisar',
+    review: 'Esperando revisión',
     duplicates: 'Duplicadas',
     aiCost: 'Costo estimado de IA',
     unfinishedOne: 'Una factura no terminó de procesarse. Abra las ejecuciones fallidas en n8n, corrija la causa y reinténtelas.',
@@ -191,13 +220,24 @@ export const SUMMARY_STRINGS: Record<'en' | 'es', SummaryStrings> = {
     totalsHeading: 'Totales por proveedor',
     reviewHeading: 'Facturas por revisar',
     dueHeading: 'Vencen en los próximos 7 días',
+    overdueHeading: 'Vencidas',
+    overdueNote: 'Facturas cuyo vencimiento pasó en los últimos 30 días. Aquí no se registran pagos, así que algunas pueden estar ya pagadas.',
+    reviewMore: 'Hay {count} más esperando; filtre la pestaña Invoices por estado review para verlas todas.',
+    reviewStale: '{count} más llevan más de 30 días esperando y no se listan.',
+    reviewStaleOnly: '{count} llevan más de 30 días esperando y no se listan.',
+    waitingToday: 'Llegó hoy',
+    waitingOne: 'Esperando 1 día',
+    waitingMany: 'Esperando {count} días',
+    overdueOne: 'Vencida hace 1 día',
+    overdueMany: 'Vencida hace {count} días',
+    overdueDue: 'Venció el',
     none: 'Ninguna.',
     pdfLink: 'PDF',
     pdfLinkNumbered: 'PDF, N.º {number}',
     stuckOne: 'atascada',
     stuckMany: 'atascadas',
     reviewNone: 'No hay facturas por revisar.',
-    footer: 'Este informe cubre las 24 horas anteriores a su generación.',
+    footer: 'Los conteos y totales cubren las 24 horas anteriores a este informe; las listas de revisión y vencidas incluyen facturas anteriores.',
     totalsColumns: { supplier: 'Proveedor', invoices: 'Facturas', total: 'Total' },
     reviewColumns: { supplier: 'Proveedor', invoiceNumber: 'N.º de factura', total: 'Total' },
     dueColumns: { supplier: 'Proveedor', invoiceNumber: 'N.º de factura', due: 'Vence', total: 'Total' },

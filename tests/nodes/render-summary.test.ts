@@ -10,15 +10,19 @@ const day: SummaryRow = {
     { supplier: 'Bolsamar Empaques S.A.S.', currency: 'COP', invoices: 1, total: 2082500 },
     { supplier: 'Brackenport Supply LLC', currency: 'USD', invoices: 1, total: 2191 }],
   review_items: [{ supplier: 'Marbetaria S.A.S.', invoice_number: 'MB-5520', currency: 'COP', total: 1416600,
-    review_reasons: ['totals_mismatch'], drive_url: 'https://drive.google.com/file/d/abc/view' }],
+    review_reasons: ['totals_mismatch'], drive_url: 'https://drive.google.com/file/d/abc/view', days_waiting: 0 }],
+  review_backlog: 1,
+  review_stale: 0,
+  overdue_items: [{ supplier: 'Bolsamar Empaques S.A.S.', invoice_number: 'BE-2001', due_date: '2026-10-20', currency: 'COP', total: 900000, days_overdue: 10 }],
+  overdue_total: 1,
   due_soon: [{ supplier: 'Bolsamar Empaques S.A.S.', invoice_number: 'BE-2041', due_date: '2026-11-01', currency: 'COP', total: 2082500, status: 'ok' }],
   ai_cost_usd: 0.04,
 };
 test('summarizes the day in the subject', () =>
-  expect(run(day).subject).toBe('Magdaport invoices, October 30, 2026: 6 arrived, 1 to review'));
+  expect(run(day).subject).toBe('Magdaport invoices, October 30, 2026: 6 arrived, 1 waiting for review'));
 test('shows the counts', () => {
   for (const s of ['>6</div>', '>4</div>', '>1</div>']) expect(run(day).html).toContain(s);
-  for (const s of ['Arrived', 'Processed', 'Review', 'Duplicates']) expect(run(day).html).toContain(`>${s}</div>`);
+  for (const s of ['Arrived', 'Processed', 'Waiting for review', 'Duplicates']) expect(run(day).html).toContain(`>${s}</div>`);
 });
 test("shows the day's estimated AI cost in both languages", () => {
   expect(run(day).html).toContain('Estimated AI cost: USD 0.04');
@@ -85,7 +89,7 @@ test('the due list shows the number and status under the supplier, and the total
 });
 test('the totals table has no currency column, since every amount carries its currency', () => {
   const html = run(day).html;
-  const totals = html.slice(html.indexOf('Totals by supplier'), html.indexOf('Due in the next 7 days'));
+  const totals = html.slice(html.indexOf('Totals by supplier'), html.indexOf('>Overdue</h2>'));
   expect(totals.match(/<th[\s>]/g)).toHaveLength(2);
   expect(totals).not.toContain('>Currency</th>');
   // The invoice count is a line under the supplier, so a long supplier name keeps the full width.
@@ -114,8 +118,8 @@ test('renders a dash for a review row with no invoice number and no link', () =>
   expect(html).toContain('>—</span>');
 });
 test('still sends a summary on an empty day', () => {
-  const out = run({ ...day, arrived: 0, ok: 0, review: 0, duplicates: 0, totals_by_supplier: [], review_items: [], due_soon: [] });
-  expect(out.subject).toBe('Magdaport invoices, October 30, 2026: 0 arrived, 0 to review');
+  const out = run({ ...day, arrived: 0, ok: 0, review: 0, duplicates: 0, totals_by_supplier: [], review_items: [], review_backlog: 0, review_stale: 0, overdue_items: [], overdue_total: 0, due_soon: [] });
+  expect(out.subject).toBe('Magdaport invoices, October 30, 2026: 0 arrived, 0 waiting for review');
   // The window is the rolling 24 hours ending at the run, so the empty-day line must not claim "today".
   expect(out.html).toContain('No invoices arrived in the last 24 hours.');
 });
@@ -160,7 +164,7 @@ test("tells the reader to retry n8n's failed executions, in both languages", () 
   expect(es).not.toContain('README');
 });
 test('renders no unfinished table when there are none', () => {
-  const out = run({ ...day, report_date: '2026-06-15', arrived: 0, ok: 0, review: 0, duplicates: 0, totals_by_supplier: [], review_items: [], due_soon: [], ai_cost_usd: 0 });
+  const out = run({ ...day, report_date: '2026-06-15', arrived: 0, ok: 0, review: 0, duplicates: 0, totals_by_supplier: [], review_items: [], review_backlog: 0, review_stale: 0, overdue_items: [], overdue_total: 0, due_soon: [], ai_cost_usd: 0 });
   expect(isSummaryPreview(out)).toBe(true);
   expect(out.html).not.toContain('>File</th>');
   // Byte for byte what scripts/check-dev-response.ts gets back from an empty database.
@@ -172,16 +176,18 @@ test('renders no unfinished table when there are none', () => {
     `<div lang="en" style="${STYLE.wrapper}">`,
     `<h1 style="${STYLE.h1}">Magdaport invoices</h1>`,
     `<p style="${STYLE.dateLine}">June 15, 2026</p>`,
-    `<table role="presentation" style="${STYLE.table}"><tr>${counter('0', 'Arrived')}${counter('0', 'Processed')}${counter('0', 'Review')}${counter('0', 'Duplicates')}</tr></table>`,
+    `<table role="presentation" style="${STYLE.table}"><tr>${counter('0', 'Arrived')}${counter('0', 'Processed')}${counter('0', 'Waiting for review')}${counter('0', 'Duplicates')}</tr></table>`,
     `<p style="${STYLE.aiCost}">Estimated AI cost: USD 0.00</p>`,
     `<p style="${p}">No invoices arrived in the last 24 hours.</p>`,
     h2('Invoices to review'),
     `<p style="${p}">Nothing needs review.</p>`,
     h2('Totals by supplier'),
     `<p style="${p}">None.</p>`,
+    h2('Overdue'),
+    `<p style="${p}">None.</p>`,
     h2('Due in the next 7 days'),
     `<p style="${p}">None.</p>`,
-    `<p style="${STYLE.footer}">This report covers the 24 hours before it was generated.</p>`,
+    `<p style="${STYLE.footer}">Counts and totals cover the 24 hours before this report; the review and overdue lists include older invoices.</p>`,
     '</div>',
   ].join('\n'));
 });
@@ -203,9 +209,10 @@ test('renders in English when team_locale is missing, matching the default', () 
 
 test('renders the Spanish subject and headings when team_locale is es', () => {
   const out = run({ ...day, team_locale: 'es' });
-  expect(out.subject).toBe('Facturas Magdaport, 30 de octubre de 2026: 6 recibidas, 1 por revisar');
+  expect(out.subject).toBe('Facturas Magdaport, 30 de octubre de 2026: 6 recibidas, 1 esperando revisión');
   expect(out.html).toContain('>Facturas Magdaport</h1>');
   expect(out.html).toContain('>Recibidas</div>');
+  expect(out.html).toContain('>Esperando revisión</div>');
   expect(out.html).toContain('Totales por proveedor');
   expect(out.html).toContain('>Facturas por revisar</h2>');
   expect(out.html).toContain('Vencen en los próximos 7 días');
@@ -214,7 +221,7 @@ test('renders the Spanish subject and headings when team_locale is es', () => {
 });
 
 test('renders the Spanish empty-day line', () => {
-  const out = run({ ...day, team_locale: 'es', arrived: 0, ok: 0, review: 0, duplicates: 0, totals_by_supplier: [], review_items: [], due_soon: [] });
+  const out = run({ ...day, team_locale: 'es', arrived: 0, ok: 0, review: 0, duplicates: 0, totals_by_supplier: [], review_items: [], review_backlog: 0, review_stale: 0, overdue_items: [], overdue_total: 0, due_soon: [] });
   expect(out.html).toContain('No llegaron facturas en las últimas 24 horas.');
 });
 
@@ -252,7 +259,7 @@ test('escaping is unchanged in Spanish', () => {
 });
 
 const esLabels: SummaryRow = { ...day, team_locale: 'es', review_items: [{ ...day.review_items[0]!, review_reasons: ['totals_mismatch', 'low_confidence'] }] };
-const empty: SummaryRow = { ...day, arrived: 0, ok: 0, review: 0, duplicates: 0, totals_by_supplier: [], review_items: [], due_soon: [] };
+const empty: SummaryRow = { ...day, arrived: 0, ok: 0, review: 0, duplicates: 0, totals_by_supplier: [], review_items: [], review_backlog: 0, review_stale: 0, overdue_items: [], overdue_total: 0, due_soon: [] };
 
 test('shows labels, never internal reason codes, in the Spanish email', () => {
   const html = run(esLabels).html;
@@ -270,7 +277,7 @@ test('labels the due status in words', () => {
 test('puts stuck events in the subject', () => {
   expect(run({ ...day, unfinished: 1 }).subject).toMatch(/, 1 stuck$/);
   expect(run({ ...day, team_locale: 'es', unfinished: 2 }).subject).toMatch(/, 2 atascadas$/);
-  expect(run(day).subject).toMatch(/to review$/);
+  expect(run(day).subject).toMatch(/waiting for review$/);
 });
 test('uses the long localized date in the subject and the date line', () => {
   const en = run({ ...day, report_date: '2026-11-25' });
@@ -299,8 +306,8 @@ test('the counters leave room for "Por revisar" on one line at phone width', () 
 test('highlights the review counter only when something needs review', () => {
   const html = run(day).html;
   expect(html.match(/background:#fff8e1/g)).toHaveLength(1);
-  expect(html).toContain('>Review</div>');
-  expect(run({ ...day, review: 0 }).html).not.toContain('#fff8e1');
+  expect(html).toContain('>Waiting for review</div>');
+  expect(run({ ...day, review_backlog: 0, review_items: [] }).html).not.toContain('#fff8e1');
 });
 test('wraps the report in a 640px container that names its language', () => {
   expect(run({ ...day, team_locale: 'es' }).html.startsWith('<div lang="es" style="max-width:640px;')).toBe(true);
@@ -318,8 +325,8 @@ test('titles the review list as invoices, and the stuck table with its own headi
 test('no stuck heading when nothing is stuck', () => expect(run(day).html).not.toContain('Stuck invoices'));
 test('says nothing needs review on a day with arrivals and no review', () =>
   expect(run({ ...day, review: 0, review_items: [] }).html).toContain('Nothing needs review.'));
-test('ends with the 24-hour footer', () => {
-  expect(run(day).html).toContain('This report covers the 24 hours before it was generated.');
+test('ends with a footer that says the lists reach back further than the counts', () => {
+  expect(run(day).html).toContain('Counts and totals cover the 24 hours before this report; the review and overdue lists include older invoices.');
   expect(run(empty).html.endsWith('</div>')).toBe(true);
 });
 test('escapes the PDF link text', () =>
@@ -370,4 +377,88 @@ test('says how many unread attachments the capped list leaves out', () => {
 test('renders nothing about unread attachments when there are none, or when an older row has no count', () => {
   expect(run({ ...day, unsupported: 0, unsupported_attachments: [] }).html).not.toContain('Attachments not read');
   expect(run(day).html).not.toContain('Attachments not read');
+});
+
+const backlogItem = (i: number, days: number) => ({
+  ...day.review_items[0]!, invoice_number: `MB-${String(i)}`, days_waiting: days,
+});
+const overdueItem = (i: number, days: number) => ({
+  ...day.overdue_items[0]!, invoice_number: `BE-${String(i)}`, days_overdue: days,
+});
+
+test('the subject and the counter use the backlog, not the last 24 hours', () => {
+  const quiet = { ...day, arrived: 0, review: 0, review_backlog: 27, review_stale: 7, review_items: [backlogItem(1, 3)] };
+  expect(run(quiet).subject).toBe('Magdaport invoices, October 30, 2026: 0 arrived, 27 waiting for review');
+  expect(run({ ...quiet, team_locale: 'es' }).subject).toBe('Facturas Magdaport, 30 de octubre de 2026: 0 recibidas, 27 esperando revisión');
+  const html = run(quiet).html;
+  expect(html).toMatch(/>27<\/div><div[^>]*>Waiting for review<\/div>/);
+  expect(html.match(/background:#fff8e1/g)).toHaveLength(1);
+});
+test('the review list says how long each invoice has waited, in both languages', () => {
+  const rows = [backlogItem(1, 0), backlogItem(2, 1), backlogItem(3, 9)];
+  const en = run({ ...day, review_items: rows, review_backlog: 3 }).html;
+  for (const line of ['Arrived today', 'Waiting 1 day', 'Waiting 9 days']) expect(en).toContain(`>${line}</span>`);
+  expect(en.indexOf('MB-1')).toBeLessThan(en.indexOf('MB-3'));
+  const es = run({ ...day, team_locale: 'es', review_items: rows, review_backlog: 3 }).html;
+  for (const line of ['Llegó hoy', 'Esperando 1 día', 'Esperando 9 días']) expect(es).toContain(`>${line}</span>`);
+});
+test('the review list says how many more are waiting and where to find them', () => {
+  const rows = Array.from({ length: 20 }, (_, i) => backlogItem(i, i));
+  const en = run({ ...day, review_items: rows, review_backlog: 27 }).html;
+  expect(en).toContain('>Another 7 are waiting; filter the Invoices tab by status review to see them all.</p>');
+  expect(run({ ...day, team_locale: 'es', review_items: rows, review_backlog: 27 }).html)
+    .toContain('>Hay 7 más esperando; filtre la pestaña Invoices por estado review para verlas todas.</p>');
+  expect(run({ ...day, review_items: rows, review_backlog: 20 }).html).not.toContain('are waiting');
+});
+test('invoices that waited over 30 days are only counted, on their own line', () => {
+  const rows = [backlogItem(1, 30)];
+  const en = run({ ...day, review_items: rows, review_backlog: 6, review_stale: 5 }).html;
+  expect(en).toContain('>5 more have waited over 30 days and are not listed.</p>');
+  expect(en).not.toContain('are waiting');
+  expect(run({ ...day, team_locale: 'es', review_items: rows, review_backlog: 6, review_stale: 5 }).html)
+    .toContain('>5 más llevan más de 30 días esperando y no se listan.</p>');
+  expect(run({ ...day, review_items: rows, review_backlog: 1 }).html).not.toContain('over 30 days');
+});
+test('with only stale review invoices, says so instead of "Nothing needs review"', () => {
+  const only = { ...day, review_items: [], review_backlog: 4, review_stale: 4 };
+  const en = run(only).html;
+  expect(en).toContain('>4 have waited over 30 days and are not listed.</p>');
+  expect(en).not.toContain('Nothing needs review.');
+  expect(en).not.toContain('more have waited');
+  const es = run({ ...only, team_locale: 'es' }).html;
+  expect(es).toContain('>4 llevan más de 30 días esperando y no se listan.</p>');
+  expect(es).not.toContain('No hay facturas por revisar.');
+});
+test('shows the overdue section next to the due list, with the days past due and the payment caveat', () => {
+  const html = run(day).html;
+  expect(html.indexOf('>Overdue</h2>')).toBeGreaterThan(html.indexOf('Totals by supplier'));
+  expect(html.indexOf('>Overdue</h2>')).toBeLessThan(html.indexOf('Due in the next 7 days'));
+  const section = html.slice(html.indexOf('>Overdue</h2>'), html.indexOf('Due in the next 7 days'));
+  expect(section).toContain('BE-2001');
+  expect(section).toContain('Due October 20, 2026');
+  expect(section).toContain('>10 days overdue</span>');
+  expect(section).toContain('COP 900,000');
+  expect(section).toContain("Invoices whose due date passed in the last 30 days. Payments aren't recorded here, so some may already be paid.");
+  expect(section.match(/<th[\s>]/g)).toHaveLength(2);
+});
+test('the overdue section is in Spanish, with singular and plural days', () => {
+  const html = run({ ...day, team_locale: 'es', overdue_items: [overdueItem(1, 1), overdueItem(2, 30)], overdue_total: 2 }).html;
+  expect(html).toContain('>Vencidas</h2>');
+  expect(html).toContain('>Vencida hace 1 día</span>');
+  expect(html).toContain('>Vencida hace 30 días</span>');
+  expect(html).toContain('Venció el 20 de octubre de 2026');
+  expect(html).toContain('Facturas cuyo vencimiento pasó en los últimos 30 días. Aquí no se registran pagos, así que algunas pueden estar ya pagadas.');
+  expect(run({ ...day, overdue_items: [overdueItem(1, 1)], overdue_total: 1 }).html).toContain('>1 day overdue</span>');
+});
+test('the overdue section says so when nothing is overdue and caps at 20 with a count', () => {
+  const none = run({ ...day, overdue_items: [], overdue_total: 0 }).html;
+  expect(none).toMatch(/>Overdue<\/h2>[\s\S]*?None\./);
+  expect(none).not.toContain('Payments aren');
+  const rows = Array.from({ length: 20 }, (_, i) => overdueItem(i, i + 1));
+  expect(run({ ...day, overdue_items: rows, overdue_total: 33 }).html).toContain('>13 more not shown.</p>');
+});
+test('escapes text that came from an overdue invoice', () => {
+  const html = run({ ...day, overdue_items: [{ ...overdueItem(1, 3), supplier: '<script>x</script>' }] }).html;
+  expect(html).toContain('&lt;script&gt;x&lt;/script&gt;');
+  expect(html).not.toContain('<script>');
 });

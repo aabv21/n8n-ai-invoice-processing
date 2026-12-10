@@ -1,7 +1,13 @@
 -- Summarizes the half-open 24 hours [run - 24h, run), so an email sent at 18:00 Bogota never loses
--- invoices arriving between that run and midnight. Totals and the review list draw only from
--- finished events (a non-NULL outcome), the same population the counts use, so a still-processing
--- invoice never shows in a total. "Due soon" is the run's Bogota date through seven days after.
+-- invoices arriving between that run and midnight. Totals and the review and overdue lists draw only
+-- from finished events (a non-NULL outcome), the same population the counts use, so a
+-- still-processing invoice never shows in a total. The review list is a backlog, not a window: the
+-- invoices still in review that arrived before the run, oldest first, with the Bogota days each has
+-- waited. It lists those that arrived within the last 30 Bogota days; older ones (a credit note or a
+-- quotation that approval refuses, so nothing ever clears it) are only counted, as review_stale.
+-- review_backlog counts them all. "Due soon" is the run's Bogota date through seven days after.
+-- "Overdue" is processed (status ok) invoices whose due date falls in the 30 days before that date;
+-- nothing records payment, so it means past the due date, not unpaid. Both lists show the oldest 20.
 -- Parameter: run (timestamptz), the moment the summary is generated
 WITH bounds AS (
   SELECT
@@ -93,19 +99,48 @@ totals AS (
     GROUP BY fi.supplier, fi.currency
   ) t
 ),
+review_all AS (
+  SELECT fi.supplier, fi.invoice_number, fi.currency, fi.total, fi.review_reasons, fi.drive_url, fi.received_at,
+    (bounds.report_date - (fi.received_at AT TIME ZONE 'America/Bogota')::date) AS days_waiting
+  FROM finished_invoices fi
+  CROSS JOIN bounds
+  WHERE fi.status = 'review' AND fi.received_at < bounds.run_at
+),
+review_recent AS (
+  SELECT * FROM review_all WHERE days_waiting <= 30
+),
 review AS (
   SELECT jsonb_agg(
     jsonb_build_object(
       'supplier', r.supplier, 'invoice_number', r.invoice_number, 'currency', r.currency,
-      'total', r.total, 'review_reasons', to_jsonb(r.review_reasons), 'drive_url', r.drive_url
+      'total', r.total, 'review_reasons', to_jsonb(r.review_reasons), 'drive_url', r.drive_url,
+      'days_waiting', r.days_waiting
     ) ORDER BY r.received_at
   ) AS rows
-  FROM (
-    SELECT fi.supplier, fi.invoice_number, fi.currency, fi.total, fi.review_reasons, fi.drive_url, fi.received_at
-    FROM finished_invoices fi
-    CROSS JOIN bounds
-    WHERE fi.status = 'review' AND fi.received_at >= bounds.window_start AND fi.received_at < bounds.run_at
-  ) r
+  FROM (SELECT * FROM review_recent ORDER BY received_at LIMIT 20) r
+),
+review_backlog AS (
+  SELECT count(*)::int AS n, count(*) FILTER (WHERE days_waiting > 30)::int AS stale FROM review_all
+),
+overdue_all AS (
+  SELECT fi.supplier, fi.invoice_number, fi.due_date, fi.currency, fi.total,
+    (bounds.report_date - fi.due_date) AS days_overdue
+  FROM finished_invoices fi
+  CROSS JOIN bounds
+  WHERE fi.status = 'ok' AND fi.received_at < bounds.run_at
+    AND fi.due_date >= bounds.report_date - 30 AND fi.due_date < bounds.report_date
+),
+overdue AS (
+  SELECT jsonb_agg(
+    jsonb_build_object(
+      'supplier', o.supplier, 'invoice_number', o.invoice_number, 'due_date', o.due_date,
+      'currency', o.currency, 'total', o.total, 'days_overdue', o.days_overdue
+    ) ORDER BY o.due_date, o.supplier, o.invoice_number
+  ) AS rows
+  FROM (SELECT * FROM overdue_all ORDER BY due_date, supplier, invoice_number LIMIT 20) o
+),
+overdue_count AS (
+  SELECT count(*)::int AS n FROM overdue_all
 ),
 due AS (
   SELECT jsonb_agg(
@@ -128,8 +163,12 @@ SELECT
   COALESCE(unfinished_list.rows, '[]'::jsonb) AS unfinished_events,
   COALESCE(totals.rows, '[]'::jsonb) AS totals_by_supplier,
   COALESCE(review.rows, '[]'::jsonb) AS review_items,
+  review_backlog.n AS review_backlog,
+  review_backlog.stale AS review_stale,
+  COALESCE(overdue.rows, '[]'::jsonb) AS overdue_items,
+  overdue_count.n AS overdue_total,
   COALESCE(due.rows, '[]'::jsonb) AS due_soon,
   ai_cost.usd AS ai_cost_usd,
   unsupported.n AS unsupported,
   unsupported.rows AS unsupported_attachments
-FROM bounds, counts, unfinished, unfinished_list, totals, review, due, ai_cost, unsupported;
+FROM bounds, counts, unfinished, unfinished_list, totals, review, review_backlog, overdue, overdue_count, due, ai_cost, unsupported;
