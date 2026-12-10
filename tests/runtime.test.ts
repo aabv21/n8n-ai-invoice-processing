@@ -26,6 +26,13 @@ test('n8n reads config read-only and has no tunnel', () => {
   expect(service('n8n')).toContain('127.0.0.1:5678:5678');
   expect(compose).not.toMatch(/ngrok/);
 });
+// A DIAN e-invoice email is at most 2 MB, so n8n's 2 GiB and 5,000-entry defaults would let one
+// crafted ZIP take gigabytes; the queue-mode worker extends this service, so it inherits both.
+test("n8n's ZIP limits are set far below its defaults", () => {
+  expect(service('n8n')).toContain('N8N_COMPRESSION_NODE_MAX_DECOMPRESSED_SIZE_BYTES: "52428800"');
+  expect(service('n8n')).toContain('N8N_COMPRESSION_NODE_MAX_ZIP_ENTRIES: "100"');
+  expect(readFileSync('compose.queue.yaml', 'utf8')).toMatch(/n8n-worker:\n {4}extends:\n {6}file: compose\.yaml\n {6}service: n8n/);
+});
 test('the test database is local and opt-in', () => {
   expect(service('testdb')).toContain('profiles: [test]');
   expect(service('testdb')).toContain('127.0.0.1:55432:5432');

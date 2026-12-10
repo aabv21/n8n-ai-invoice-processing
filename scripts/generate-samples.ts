@@ -53,7 +53,7 @@ export async function generateSamples(opts: { baseDate: string; outDir: string }
   for (const filePath of pdfPaths) console.log(filePath);
 }
 
-function parseBaseDate(argv: readonly string[]): string {
+export function parseBaseDate(argv: readonly string[]): string {
   const flagIndex = argv.indexOf('--base-date');
   if (flagIndex === -1) {
     const today = DateTime.now().setZone('America/Bogota').toISODate();

@@ -56,6 +56,10 @@ export interface SummaryRow {
     total: number | null;
     status: 'ok' | 'review';
   }[];
+  /** Attachments received in the window that intake-email didn't read (neither a PDF nor a ZIP); missing means none. */
+  unsupported?: number;
+  /** The oldest of those, up to the query's cap; `received_at` is already Bogota time, `YYYY-MM-DD HH:MM`. */
+  unsupported_attachments?: { message_id?: string | null; file_name: string | null; received_at: string }[];
 }
 
 /** `text`, escaped, or an em dash when it's null, never a blank cell. The dash needs no locale. */
@@ -136,6 +140,27 @@ export function unfinishedSection(input: SummaryRow, t: Strings): string {
       : '';
   const notShown = input.unfinished - input.unfinished_events.length;
   return [`<div style="${STYLE.alertBox}">${line}</div>`, events === '' ? '' : heading(t.unfinishedHeading), events, notShown > 0 ? paragraph(t.unfinishedMore.replace('{count}', String(notShown))) : '']
+    .filter((part) => part !== '')
+    .join('\n');
+}
+
+/** The file name linked to its email in Gmail (the message id, URL-encoded, then escaped), or plain text with no id. */
+function gmailLink(messageId: string | null | undefined, fileName: string | null): string {
+  if (messageId === null || messageId === undefined || messageId === '') return cell(fileName);
+  return `<a href="${escapeHtml(`https://mail.google.com/mail/u/0/#all/${encodeURIComponent(messageId)}`)}">${cell(fileName)}</a>`;
+}
+
+/** The attachments the pipeline didn't read, each linked to its email, and the "more not shown" line; '' when there are none. */
+export function unsupportedSection(input: SummaryRow, t: Strings): string {
+  const count = input.unsupported ?? 0;
+  if (count === 0) return '';
+  const rows = input.unsupported_attachments ?? [];
+  const list =
+    rows.length > 0
+      ? table([t.unsupportedColumns.file, t.unsupportedColumns.received], [false, false], rows.map((r) => [gmailLink(r.message_id, r.file_name), cell(r.received_at)]))
+      : '';
+  const notShown = count - rows.length;
+  return [heading(t.unsupportedHeading), paragraph(t.unsupportedIntro), list, notShown > 0 ? paragraph(t.unsupportedMore.replace('{count}', String(notShown))) : '']
     .filter((part) => part !== '')
     .join('\n');
 }
@@ -255,6 +280,7 @@ export function run(input: SummaryRow): { subject: string; html: string } {
     unfinishedSection(input, t),
     input.arrived === 0 ? paragraph(t.emptyDay) : '',
     reviewSection(input, t, locale),
+    unsupportedSection(input, t),
     totalsSection(input, t, locale),
     overdueSection(input, t, locale),
     dueSection(input, t, locale),

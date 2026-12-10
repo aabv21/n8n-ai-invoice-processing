@@ -3,7 +3,7 @@
 // total - the model copies amounts as printed, so a printed arithmetic error surfaces here as
 // totals_mismatch instead of being silently corrected away.
 import type { NormalizedInvoice, ReviewReason, ValidationRules } from './invoice.ts';
-import { normalizeTaxId } from './normalize-invoice.ts';
+import { normalizeInvoice, normalizeTaxId } from './normalize-invoice.ts';
 
 const REQUIRED_FIELDS: ReadonlyArray<readonly [keyof NormalizedInvoice, ReviewReason]> = [
   ['supplier', 'missing_supplier'],
@@ -86,4 +86,24 @@ export function validateInvoice(invoice: NormalizedInvoice, rules: ValidationRul
   if (invoice.confidence === null || invoice.confidence < rules.min_confidence) reasons.push('low_confidence');
 
   return reasons;
+}
+
+/**
+ * Normalizes a raw reading (a model reply, or a DIAN document's fields) and applies the rules above:
+ * the invoice and its review reasons. A field already reported as invalid (bad format, or out of
+ * range) isn't also reported as missing: that would be one defect under two names.
+ */
+export function checkReading(raw: unknown, rules: ValidationRules, today: string): { invoice: NormalizedInvoice; reasons: ReviewReason[] } {
+  const { invoice, reasons: normalizeReasons } = normalizeInvoice(raw);
+  const validateReasons = validateInvoice(invoice, rules, today);
+
+  const suppressed: ReviewReason[] = [];
+  if (normalizeReasons.includes('invalid_issue_date')) suppressed.push('missing_issue_date');
+  if (normalizeReasons.includes('invalid_currency')) suppressed.push('missing_currency');
+  if (normalizeReasons.includes('amount_out_of_range')) {
+    if (invoice.subtotal === null) suppressed.push('missing_subtotal');
+    if (invoice.tax === null) suppressed.push('missing_tax');
+    if (invoice.total === null) suppressed.push('missing_total');
+  }
+  return { invoice, reasons: [...normalizeReasons, ...validateReasons.filter((r) => !suppressed.includes(r))] };
 }

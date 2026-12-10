@@ -104,6 +104,7 @@ describe('workflow statements', () => {
       'approve-invoice.json › Save approval',
       'daily-summary.json › Query summary',
       'intake-email.json › Record event',
+      'intake-email.json › Record unsupported attachment',
       'process-invoice.json › Look up the original',
       'process-invoice.json › Record AI cost',
       'process-invoice.json › Record duplicate',
@@ -121,8 +122,9 @@ describe('workflow statements', () => {
     }
   });
 
-  it('binds the Save invoice probe\'s thirteenth value, the AI cost', () => {
+  it('binds the Save invoice probe\'s thirteenth value, the AI cost, and its fourteenth, a CUFE', () => {
     expect(PROBES.find((p) => p.node === 'Save invoice')?.params[12]).toBe('0');
+    expect(PROBES.find((p) => p.node === 'Save invoice')?.params[13]).toMatch(/^[0-9a-f]{96}$/);
   });
 
   it('probes approve-invoice › Save approval with the saved probe invoice id, a JSON header, an approver and the email id', () => {

@@ -34,8 +34,8 @@
       "id": "extracted",
       "type": "active",
       "label": "extracted",
-      "sublabel": "AI read",
-      "tag": "AI",
+      "sublabel": "AI or DIAN XML",
+      "tag": "read",
       "step": "03"
     },
     {
@@ -207,7 +207,8 @@
       "dot": "emerald",
       "title": "Main path",
       "items": [
-        "Each attachment is recorded once, extracted, saved, then finished as ok",
+        "Each attachment is recorded once, read, saved, then finished as ok",
+        "A DIAN e-invoice ZIP is read from its XML, with no AI call; a PDF is read by the model",
         "The outcome stays NULL until every later step has run"
       ]
     },
@@ -215,7 +216,7 @@
       "dot": "rose",
       "title": "Exits and recovery",
       "items": [
-        "dropped, duplicate, review and ok are final outcomes",
+        "dropped, duplicate, review and ok are final outcomes; an attachment that is neither a PDF nor a ZIP is recorded straight away as unsupported",
         "An unfinished event has no outcome yet; with or without an invoice row, it is recovered as docs/operations.md describes"
       ]
     }

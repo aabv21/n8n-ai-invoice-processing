@@ -27,7 +27,7 @@ An AI invoice-processing pipeline for Magdaport S.A.S., a fictional wholesale di
 - `db/queries/*.sql`: the parameterized queries the Postgres nodes run verbatim, tested by `tests/db/queries.test.ts`.
 - `config/config.example.json`: the config template; `config/config.json` is gitignored. `team_locale` sets the team emails' language.
 - `scripts/manifest.ts`: the single source of truth for workflow and credential IDs and the `CODE_NODES` and `TEXT_PARAMS` tables. `scripts/lib/` holds shared helpers, `scripts/*.ts` the CLIs, `scripts/sql/scenario-report.sql` the read-only scenario report.
-- `samples/`: the six generated sample PDFs and `expected.json`, `samples/eval/` the seven evaluation samples scored by `pnpm run eval`; `samples/adversarial/` holds the red-team fixtures.
+- `samples/`: the six generated sample PDFs and `expected.json`, `samples/eval/` the seven evaluation samples scored by `pnpm run eval`; `samples/adversarial/` holds the red-team fixtures, and `samples/dian/` the synthetic DIAN e-invoice ZIPs (`pnpm run scenarios -- --expected samples/dian/expected.json`).
 - `schemas/invoice.schema.json`, `prompts/extract-invoice.md`: the extraction contract, copied into workflow JSON by the build.
 - `src/nodes/`: one `run()` per Code node; `src/lib/` holds the pure logic and the `{ en, es }` message tables; `src/globals.d.ts` declares `DateTime`.
 - `tests/`: the Vitest suites (`tests/helpers/` runs generated Code nodes like n8n's sandbox; `tests/db/` runs apart from `pnpm test`).
@@ -46,7 +46,7 @@ An AI invoice-processing pipeline for Magdaport S.A.S., a fictional wholesale di
 - `docker compose up -d --wait`: start Postgres and n8n. `docker compose down` stops them; `-v` wipes the volumes.
 - `docker compose up -d --wait testdb`, then `TEST_DATABASE_URL=postgres://postgres@127.0.0.1:55432/postgres pnpm run test:db`: the database tests.
 - `pnpm run db:migrate`: apply pending migrations. `node scripts/check-db.ts`: prove the runtime role's grants. See [`docs/operations.md`](docs/operations.md#database-commands).
-- `pnpm run samples`, `pnpm run adversarial`: regenerate the sample and red-team PDFs (`-- --base-date YYYY-MM-DD` pins the date; the default is today in `America/Bogota`). Run `samples` with today's date before a demo so the summary's "due in the next 7 days" section has entries, and commit the regenerated files whenever the sample data or PDF layout changes.
+- `pnpm run samples`, `pnpm run adversarial`, `pnpm run dian-samples`: regenerate the sample and red-team PDFs and the DIAN e-invoice ZIPs (`-- --base-date YYYY-MM-DD` pins the date; the default is today in `America/Bogota`). Run `samples` with today's date before a demo so the summary's "due in the next 7 days" section has entries, and commit the regenerated files whenever the sample data or PDF layout changes.
 - `pnpm run eval`: runs every extractable sample through the dev harness's `extract-invoice` and prints a scored report. It calls the model and spends money, so run it only by hand against a running stack, never in CI or the gate.
 - `node scripts/dev-call.ts <target> '<json>'`: run a sub-workflow through the dev harness; the targets are in [Dev harness API](docs/architecture.md#dev-harness-api).
 - `node scripts/check-dev-response.ts`: assert the harness's empty-database summary; CI's `n8n` job runs it.
@@ -85,7 +85,7 @@ The reasons are in [`docs/operations.md`](docs/operations.md#why-the-rules-exist
 - Secrets live only in `.env` and n8n credentials, never in code, workflow JSON, or committed config.
 - Point tooling only at `http://localhost:5678`, never another instance.
 - The dev harness needs `X-Dev-Token` and is localhost only; unpublish it before production use.
-- Test data is invented: `example.com` emails, NITs whose check digit fails, no phone numbers, no real people.
+- Test data is invented: `example.com` emails, NITs whose check digit fails, no phone numbers, no real people; DIAN samples carry synthetic CUFEs and no signature.
 - Everything in the repo is in English, except the `es` tables in `src/lib/strings.ts`.
 - Node 24 LTS, ESM, strict TypeScript, no `.js` or `.mjs` source; scripts run as `node scripts/<name>.ts`. CLIs use `execFile` or `spawn` with an argument array, and guard their entry point with `process.argv[1] === fileURLToPath(import.meta.url)`.
 - Comments only where intent isn't obvious. A deliberate simplification gets one `NOTE:` line naming its ceiling and upgrade path. A deliberate lint or ShellCheck exception gets a one-line disable comment naming the reason.

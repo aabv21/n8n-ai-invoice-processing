@@ -5244,11 +5244,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <text x="960" y="68" class="t-dim" font-size="9" font-weight="600" text-anchor="middle">05 / Out</text>
 
         <!-- Flow paths -->
-        <path data-edge-from="gmail-in" data-edge-to="intake-email" data-edge-label="PDF bytes" data-edge-key="0" data-edge-id="pdf-bytes" data-composition-points="155,271;260,271" d="M 155 271 L 260 271" class="a-emphasis" data-animate="edge" style="--step:0" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
-        <path data-edge-from="intake-email" data-edge-to="process-invoice" data-edge-label="new PDFs" data-edge-key="1" data-edge-id="new-pdfs" data-composition-points="370,271;475,271" d="M 370 271 L 475 271" class="a-emphasis" data-animate="edge" style="--step:1" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
+        <path data-edge-from="gmail-in" data-edge-to="intake-email" data-edge-label="PDF or ZIP bytes" data-edge-key="0" data-edge-id="pdf-bytes" data-composition-points="155,271;260,271" d="M 155 271 L 260 271" class="a-emphasis" data-animate="edge" style="--step:0" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
+        <path data-edge-from="intake-email" data-edge-to="process-invoice" data-edge-label="new PDFs, ZIPs" data-edge-key="1" data-edge-id="new-pdfs" data-composition-points="370,271;475,271" d="M 370 271 L 475 271" class="a-emphasis" data-animate="edge" style="--step:1" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
         <path data-edge-from="process-invoice" data-edge-to="anthropic" data-edge-label="text or PDF" data-edge-key="2" data-edge-id="to-model" data-composition-points="585,271;595,271;595,157;685,157" d="M 585 271 L 595 271 L 595 157 L 685 157" class="a-security" data-animate="edge" style="--step:2" stroke-width="1.4" marker-end="url(#arrowhead-security)"/>
         <path data-edge-from="process-invoice" data-edge-to="postgres" data-edge-label="invoice" data-edge-key="3" data-edge-id="to-db" data-composition-points="585,271;690,271" d="M 585 271 L 690 271" class="a-emphasis" data-animate="edge" style="--step:3" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
-        <path data-edge-from="process-invoice" data-edge-to="drive" data-edge-label="PDF file" data-edge-key="4" data-edge-id="to-drive" data-composition-points="585,271;607,271;607,385;690,385" d="M 585 271 L 607 271 L 607 385 L 690 385" class="a-default" data-animate="edge" style="--step:4" stroke-width="1.4" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="process-invoice" data-edge-to="drive" data-edge-label="document" data-edge-key="4" data-edge-id="to-drive" data-composition-points="585,271;607,271;607,385;690,385" d="M 585 271 L 607 271 L 607 385 L 690 385" class="a-default" data-animate="edge" style="--step:4" stroke-width="1.4" marker-end="url(#arrowhead)"/>
         <path data-edge-from="process-invoice" data-edge-to="sheets" data-edge-label="rows" data-edge-key="5" data-edge-id="to-sheets" data-composition-points="585,271;619,271;619,499;690,499" d="M 585 271 L 619 271 L 619 499 L 690 499" class="a-default" data-animate="edge" style="--step:5" stroke-width="1.4" marker-end="url(#arrowhead)"/>
         <path data-edge-from="postgres" data-edge-to="gmail-out" data-edge-label="daily report" data-edge-key="6" data-edge-id="to-mail" data-composition-points="800,271;852.5,271;852.5,376;905,376" d="M 800 271 L 852.5 271 L 852.5 376 L 905 376" class="a-default" data-animate="edge" style="--step:6" stroke-width="1.4" marker-end="url(#arrowhead)"/>
         <path data-edge-from="config" data-edge-to="process-invoice" data-edge-label="IDs, limits" data-edge-key="7" data-edge-id="from-config" data-composition-points="155,157;530,157;530,242" d="M 155 157 L 530 157 L 530 242" class="a-default" data-animate="edge" style="--step:7" stroke-width="1.4" marker-end="url(#arrowhead)"/>
@@ -5386,13 +5386,13 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         </g>
 
         <!-- Flow labels -->
-        <g data-detail="context" data-edge-from="gmail-in" data-edge-to="intake-email" data-edge-label="PDF bytes" data-edge-key="0" data-edge-id="pdf-bytes">
-          <rect x="179.45" y="250" width="56.1" height="16" rx="4" class="c-mask"/>
-          <text x="207.5" y="261" class="t-edge-emphasis" font-size="8" text-anchor="middle">PDF bytes</text>
+        <g data-detail="context" data-edge-from="gmail-in" data-edge-to="intake-email" data-edge-label="PDF or ZIP bytes" data-edge-key="0" data-edge-id="pdf-bytes">
+          <rect x="162.3" y="250" width="90.4" height="16" rx="4" class="c-mask"/>
+          <text x="207.5" y="261" class="t-edge-emphasis" font-size="8" text-anchor="middle">PDF or ZIP bytes</text>
         </g>
-        <g data-detail="context" data-edge-from="intake-email" data-edge-to="process-invoice" data-edge-label="new PDFs" data-edge-key="1" data-edge-id="new-pdfs">
-          <rect x="396.9" y="250" width="51.2" height="16" rx="4" class="c-mask"/>
-          <text x="422.5" y="261" class="t-edge-emphasis" font-size="8" text-anchor="middle">new PDFs</text>
+        <g data-detail="context" data-edge-from="intake-email" data-edge-to="process-invoice" data-edge-label="new PDFs, ZIPs" data-edge-key="1" data-edge-id="new-pdfs">
+          <rect x="382.2" y="250" width="80.6" height="16" rx="4" class="c-mask"/>
+          <text x="422.5" y="261" class="t-edge-emphasis" font-size="8" text-anchor="middle">new PDFs, ZIPs</text>
         </g>
         <g data-detail="context" data-edge-from="process-invoice" data-edge-to="anthropic" data-edge-label="text or PDF" data-edge-key="2" data-edge-id="to-model">
           <rect x="608.05" y="139" width="65.9" height="16" rx="4" class="c-mask"/>
@@ -5402,9 +5402,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           <rect x="633.85" y="253" width="46.3" height="16" rx="4" class="c-mask"/>
           <text x="657" y="264" class="t-edge-emphasis" font-size="8" text-anchor="middle">invoice</text>
         </g>
-        <g data-detail="context" data-edge-from="process-invoice" data-edge-to="drive" data-edge-label="PDF file" data-edge-key="4" data-edge-id="to-drive">
+        <g data-detail="context" data-edge-from="process-invoice" data-edge-to="drive" data-edge-label="document" data-edge-key="4" data-edge-id="to-drive">
           <rect x="626.4" y="367" width="51.2" height="16" rx="4" class="c-mask"/>
-          <text x="652" y="378" class="t-edge-default" font-size="8" text-anchor="middle">PDF file</text>
+          <text x="652" y="378" class="t-edge-default" font-size="8" text-anchor="middle">document</text>
         </g>
         <g data-detail="context" data-edge-from="process-invoice" data-edge-to="sheets" data-edge-label="rows" data-edge-key="5" data-edge-id="to-sheets">
           <rect x="637" y="481" width="34" height="16" rx="4" class="c-mask"/>
@@ -5638,8 +5638,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           <h3>What leaves the machine</h3>
         </div>
         <ul>
-          <li>Only the PDF or its text goes to Anthropic, and the extracted fields come back</li>
-          <li>Google receives the PDF and the rows the team reads</li>
+          <li>Only a PDF or its text goes to Anthropic, and the extracted fields come back</li>
+          <li>A DIAN e-invoice&#39;s XML is read on the machine and never sent to Anthropic</li>
+          <li>Google receives the filed document and the rows the team reads</li>
           <li>Gmail carries the daily summary and error alerts</li>
         </ul>
       </div>

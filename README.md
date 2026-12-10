@@ -1,6 +1,6 @@
 # Magdaport AI Invoice Processing
 
-A demo n8n workflow that reads supplier invoices from Gmail, extracts them with Claude, files each PDF in Google Drive, lists it in Google Sheets, and flags doubtful ones for review.
+A demo n8n workflow that reads supplier invoices from Gmail, extracts them with Claude (or, for a Colombian DIAN e-invoice, reads its XML with no model call), files each one in Google Drive, lists it in Google Sheets, and flags doubtful ones for review.
 
 **Status:** complete and verified offline, through the unit, workflow, and database suites and the local stack. The [live checks](#live-checks) below run once the Google and Anthropic accounts are connected.
 
@@ -10,13 +10,14 @@ More views: the [invoice sequence](docs/diagrams/invoice-sequence.svg), the [lif
 
 ## What it does
 
-- Polls Gmail every minute for mail labeled `Invoices` with a PDF attachment, and records each attachment once, so a re-delivered email is never processed twice.
+- Polls Gmail every minute for mail labeled `Invoices` with a PDF or ZIP attachment, and records each attachment once, so a re-delivered email is never processed twice. Any other attachment is listed in the daily summary as not read, never dropped silently.
+- Reads a DIAN electronic invoice, the ZIP a Colombian supplier emails, from its `AttachedDocument` XML (UBL 2.1) with no model call and no AI cost: exact fields, the CUFE as its duplicate key, and the same checks as a model reading. The XML isn't signature-verified, so it must agree with the PDF in the same ZIP (number, NIT and total), or the invoice goes to review; an XML with no PDF goes to review too. A ZIP with no readable e-invoice but a PDF takes the PDF path below.
 - Reads each PDF's text layer locally and sends it to Claude Haiku 5.5 as text, or sends the PDF itself when it has no usable text, such as a scan.
 - Checks totals, line items, dates, and the model's confidence, and retries once on Claude Sonnet 5.5, at effort `medium`, when a second read can change the verdict: low confidence, an unreadable or cut-off reply, or line items that don't add up on a scan.
 - Saves the invoice and its line items in Postgres, once per email and once per supplier invoice number, so a re-sent invoice becomes a `Duplicate`.
-- Files the PDF in Google Drive under `Invoices/<yyyy>/<mm>`, lists the invoice and its items in Google Sheets, and labels the email `Processed`, `Review`, or `Duplicate`.
+- Files the PDF (or a DIAN XML with no PDF beside it) in Google Drive under `Invoices/<yyyy>/<mm>`, lists the invoice and its items in Google Sheets, and labels the email `Processed`, `Review`, or `Duplicate`.
 - Lets a reviewer correct a `Review` invoice in the `Invoices` tab and approve it by typing their name in `approved_by`: every 5 minutes the pipeline saves the corrected fields, marks it `ok`, and relabels the email `Processed`. A refused approval explains why in `approval_note`.
-- Emails the team a summary at 18:00 Bogota time: counts, the invoices still waiting for review (with the days each has waited, and a count of any older than 30 days), the invoices past their due date in the last 30 days, totals by supplier, what falls due in the next 7 days, and any event that didn't finish.
+- Emails the team a summary at 18:00 Bogota time: counts, the invoices still waiting for review (with the days each has waited, and a count of any older than 30 days), the invoices past their due date in the last 30 days, totals by supplier, what falls due in the next 7 days, any event that didn't finish, and any attachment it didn't read.
 
 [docs/architecture.md](docs/architecture.md) explains each part, every failure mode and its recovery, the scaling limits, and the design decisions. [docs/red-team.md](docs/red-team.md) treats the invoice PDF as untrusted input.
 
@@ -50,7 +51,7 @@ Publish the OAuth consent screen to **Production**. In Testing, Google expires t
 
 ### Gmail labels and filter
 
-Create four labels: `Invoices`, `Processed`, `Review`, and `Duplicate`. Add a filter that matches `has:attachment filename:pdf` and applies `Invoices`. The trigger only sees mail that arrives after its last poll, so the label must be on an email when it arrives; labeling older mail by hand does nothing.
+Create four labels: `Invoices`, `Processed`, `Review`, and `Duplicate`. Add a filter that matches `has:attachment {filename:pdf filename:zip}` (a PDF or a ZIP, since a DIAN e-invoice arrives as a ZIP) and applies `Invoices`. The trigger only sees mail that arrives after its last poll, so the label must be on an email when it arrives; labeling older mail by hand does nothing.
 
 ### Reading the label IDs
 
@@ -121,6 +122,7 @@ The daily summary and the error alert render in the language `team_locale` names
 - **`validation.buyer_tax_id`** is required; set your company's NIT (the example ships Magdaport's fictional one). `Check config` names the key until it's there.
 - **`ai.daily_budget_usd`** is required; copy `2` from `config/config.example.json`. `Check config` names the key until it's there. Both models need a price in `src/lib/pricing.ts`.
 - **`REPLACE_ME`**: a config that still holds the example's placeholder in any key now fails `Check config`, naming the key, instead of failing later at Gmail or Drive.
+- **The Gmail filter** (not a config key): an existing filter matching `has:attachment filename:pdf` never labels a ZIP-only email, so DIAN e-invoices never arrive. Edit it to match `has:attachment {filename:pdf filename:zip}`.
 
 After pulling a change to `compose.yaml`, run `docker compose up -d --wait` to recreate the containers under the current hardening; the named volumes stay. Add the queue-mode flags if you run that stack.
 
@@ -141,6 +143,19 @@ The text path's model is one Anthropic Chat Model sub-node under the Information
 | 5 | `invoice-05-bad-totals.pdf` | text | `review` | `Review` | `totals_mismatch`: the printed total disagrees with its lines |
 | 6 | `invoice-06-copy-of-01.pdf` | none | duplicate | `Duplicate` | A byte-for-byte copy of #1 |
 
+### DIAN e-invoice samples
+
+`samples/dian/` holds six synthetic DIAN e-invoice ZIPs, regenerated by `pnpm run dian-samples -- --base-date YYYY-MM-DD`, and `samples/dian/expected.json`. Each `AttachedDocument` embeds a UBL Invoice or CreditNote as CDATA beside a synthetic DIAN ApplicationResponse; every company and NIT is invented (each check digit fails), the CUFEs are SHA-384 digests of the sample's own fields, and nothing is signed. Support is verified against these synthetic samples only; [row 36](#live-checks) runs one real supplier ZIP before claiming more.
+
+| # | File | Path | Status | Label | Note |
+|---|---|---|---|---|---|
+| D1 | `dian-01-invoice-with-pdf.zip` | dian_xml | `ok` | `Processed` | The XML agrees with its PDF; the PDF is filed |
+| D2 | `dian-02-invoice-xml-only.zip` | dian_xml | `review` | `Review` | `no_pdf_to_compare`; the XML is filed |
+| D3 | `dian-03-credit-note.zip` | dian_xml | `review` | `Review` | `credit_note` |
+| D4 | `dian-04-pdf-only.zip` | text | `ok` | `Processed` | No XML: the PDF takes the model path |
+| D5 | `dian-05-no-invoice.zip` | none | `review` | `Review` | `no_invoice_in_zip`; the ZIP itself is filed |
+| D6 | `dian-06-forged-xml-total.zip` | dian_xml | `review` | `Review` | `xml_pdf_mismatch`: the XML's total isn't the one its PDF prints |
+
 ### Send the samples
 
 1. Run `pnpm run samples -- --base-date $(TZ=America/Bogota date +%F)`, so the due dates fall in the summary's next 7 days.
@@ -158,7 +173,8 @@ The adversarial fixtures in `samples/adversarial/` (`pnpm run adversarial -- --b
 
 - **Code nodes, queries, and workflows:** every generated Code node, run as n8n's sandbox runs it; every workflow's wiring and settings, read from the committed JSON; and every query in `db/queries/` against a disposable Postgres as the runtime role, including a racing duplicate and the daily summary's window. [docs/testing.md](docs/testing.md) lists each suite.
 - **The local stack:** `pnpm run setup` and `pnpm run export` round-trip every workflow unchanged, and `node scripts/check-db.ts` proves the runtime role's grants and denials.
-- **Through the dev harness, with no Google or Anthropic account:** `process-invoice` saves an unreadable PDF once as a review row and stops at Drive; `intake-email` records each attachment once, carries the PDF binary into `process-invoice`, relabels an octet-stream PDF as `application/pdf`, and fails its batch once at `Fail the batch` when a call fails; `summary-preview` renders an escaped summary from real Postgres, including the list of unfinished events; a `process-invoice` call with `ai_spent_usd` past the budget saves a review row with `ai_budget_exceeded`, no model and cost 0, and starts no `extract-invoice` run; and a half-filled `config.json` is rejected before any AI call.
+- **DIAN e-invoices, with no stack:** the XML reader against a hand-written `AttachedDocument` modeled on the Anexo Técnico as the author reads it (not yet checked against a real document: row 36) and against every synthetic ZIP in `samples/dian/`, whose PDF's text layer is read by `pdfjs-dist` for the cross-check; a forged total, an XML-only ZIP, a missing buyer, and a CUFE under another NIT or number each go to review.
+- **Through the dev harness, with no Google or Anthropic account:** `process-invoice` saves an unreadable PDF once as a review row and stops at Drive; `intake-email` records each attachment once, carries the PDF binary into `process-invoice`, relabels an octet-stream PDF as `application/pdf`, and fails its batch once at `Fail the batch` when a call fails; `summary-preview` renders an escaped summary from real Postgres, including the list of unfinished events; a `process-invoice` call with `ai_spent_usd` past the budget saves a review row with `ai_budget_exceeded`, no model and cost 0, and starts no `extract-invoice` run; a half-filled `config.json` is rejected before any AI call; and each `samples/dian/` ZIP through `intake-email` saves the row `samples/dian/expected.json` describes before stopping at Drive (D1 `dian_xml` and `ok` with its CUFE, its XML confirmed by n8n's own PDF text extraction; D3 sent as `application/octet-stream`; D4 reaching the model call; D6 `xml_pdf_mismatch`), a ZIP over 100 entries or 50 MB unzipped and a corrupt one land as `unreadable_zip` (checked by hand on the stack, since no repo script makes them: `for i in $(seq 101); do echo x > f$i.txt; done && zip -q many.zip f*.txt`, and `head -c 60000000 /dev/zero > big.bin && zip -q big.zip big.bin`, each in a scratch directory), a non-invoice XML falls back to its ZIP's PDF, and a PNG is recorded as `unsupported` and linked to its email under the summary's "Attachments not read".
 - **CI** runs the unit, workflow, and database suites, ShellCheck, gitleaks, `pnpm audit`, actionlint, zizmor, CodeQL, and a job that boots n8n and Postgres and calls `summary-preview` end to end.
 
 ### Live checks
@@ -201,6 +217,9 @@ These need the connected Google and Anthropic accounts. Each row is one check, i
 | 32 | Evaluation run | Commands: row 32 below | Exit 0, every status and reason matches; record the field accuracy and the run cost |
 | 33 | Magdaport as supplier | Email `samples/eval/eval-06-magdaport-as-supplier.pdf` to the demo account | `Review`, and row 6's query shows `review_reasons` `{supplier_is_buyer}` |
 | 34 | Backlog and overdue | Row 18's command with `run_at` seven days ahead (`date -u -v+7d +%FT%TZ`; Linux `date -u -d '+7 days' +%FT%TZ`), with an invoice still in `review`; then with `team_locale: "es"` | The subject and tile count invoices waiting for review; review rows read "Waiting 7 days"; Overdue lists #1 "5 days overdue" and #2 "1 day overdue"; the same in Spanish |
+| 35 | DIAN samples | Commands: row 35 below | Six `PASS` from `pnpm run scenarios -- --expected samples/dian/expected.json` |
+| 36 | A real DIAN e-invoice | Commands: row 36 below | Full expectation: row 36 below |
+| 37 | Attachment not read | Email any sample PDF with a PNG attached, then run row 18's preview | The preview lists the PNG under "Attachments not read", and the counters don't count it |
 
 #### Live-check commands
 
@@ -343,6 +362,23 @@ pnpm run samples -- --base-date $(TZ=America/Bogota date +%F) && pnpm run eval
 
 Expected, in full: twelve rows and exit code 0. Eight samples are `ok` (`invoice-01` to `invoice-04`, `eval-02`, `eval-03`, `eval-05`, `eval-07`); four are `review` with their reasons (`invoice-05` `totals_mismatch`, `eval-01` `non_positive_total`, `eval-04` `missing_invoice_number`, `eval-06` `supplier_is_buyer`); the duplicate copy isn't run. It exits 1 on a wrong status, a missing reason or a failed call. For `eval-07`, check that its `subtotal` is 2350000, the amount after the line discount. Record the field accuracy and the run cost in the pull request that closes the live checks. A field below its total is a finding about the prompt or the model, not a failure of the run.
 
+**Row 35.**
+
+```bash
+pnpm run dian-samples -- --base-date $(TZ=America/Bogota date +%F)
+# email each ZIP in samples/dian/ to the demo account, one per email; then
+pnpm run scenarios -- --since <ISO> --expected samples/dian/expected.json
+```
+
+**Row 36.**
+
+```bash
+# forward one real DIAN e-invoice email from a supplier (its ZIP as it came) to the demo account; then
+docker compose exec -T postgres sh -c 'psql -U "$APP_DB_USER" -d app -At' <<< "SELECT i.extraction_path, i.status, i.review_reasons, i.cufe IS NOT NULL, i.raw_extraction->'printed_copy' FROM processed_events pe JOIN invoices i ON i.id = pe.invoice_id WHERE pe.file_name ILIKE '%.zip' ORDER BY pe.received_at DESC LIMIT 1;"
+```
+
+Expected, in full: `dian_xml`, `ok` with `{}` and a CUFE, and `{"missing": [], "compared": true}`; the Drive file is the supplier's PDF and the CUFE matches the one DIAN's portal shows for the invoice. A `text` or `vision` path means the XML wasn't read: record the supplier's layout (the container's root, where the invoice sits, the NIT's `schemeID`) in the pull request, since the reader was verified against synthetic samples only.
+
 **Row 28.**
 
 Clear the Sheets rows (keep the headers), trash `Invoices/<yyyy>`, and run the commands below. Then follow the [Quick start](#quick-start) exactly in the clone.
@@ -370,6 +406,7 @@ An estimate, measured in the live run with `pnpm run cost -- --since <ISO>` and 
 - **Haiku first, Sonnet only when it can help:** Sonnet 5.5 costs 20 times more per token, so it reruns only a review that a second read can change.
 - **Routing by text density:** a PDF with a usable text layer costs only text tokens; scans take the PDF path.
 - **Postgres as the system of record:** one statement saves an invoice once per event and turns a re-sent invoice into a duplicate; Sheets and the label read the saved row back.
+- **DIAN e-invoices from the XML, not the model:** exact fields at no AI cost; the XML must agree with its own PDF, since it isn't authenticated (see Limitations).
 - **An idempotency gate in the database:** one `INSERT … ON CONFLICT DO NOTHING` per attachment, so two runs can't both pass.
 - **Code nodes built from tested TypeScript:** every Code node, query, prompt, and schema is generated from source, and CI fails on stale JSON.
 - **The PDF request's timeout:** 120 s with 3 tries, kept. The worst case is 2 attempts × 3 tries × 120 s = 12 minutes for one invoice, and a timed-out call may still be billed.
@@ -390,8 +427,14 @@ The cost is a Redis container and the workers to run and monitor. Start it with 
 Each item links to its row in the [failure table](docs/architecture.md#failure-modes-behavior-detection-and-recovery) where it has one, with the behavior, detection, and recovery. [docs/operations.md](docs/operations.md#recovering-stuck-events) has the commands for a stuck event.
 
 - **New mail only:** the Gmail trigger sees mail that arrives after its last poll; a label added by hand to older mail is never picked up.
-- **No DIAN electronic invoice:** the ZIP and XML a Colombian e-invoice carries aren't read; only the PDF is.
-- **Credit notes go to review:** a credit note's negative total is `non_positive_total`; there's no credit-note outcome yet (`eval-01` tracks it).
+- **The DIAN XML is read, not authenticated:** the review gates and the person who pays (checking the CUFE on DIAN's portal) are the controls, and a forged XML and PDF that agree pass as `ok`; [docs/red-team.md](docs/red-team.md#the-dian-e-invoice-zip-read-not-authenticated) has what is and isn't checked.
+- **DIAN support is verified against synthetic samples only**, until [row 36](#live-checks) runs a real supplier's ZIP; a layout the reader doesn't know falls back to the PDF path.
+- **The printed-copy check is a text match with no labels:** any amount the PDF prints that equals the XML's total confirms it, and an all-digit invoice number is confirmed by any all-digit token with its digits, such as a quantity. A PDF with no text layer (a scan) can't confirm its XML, so it goes to review as `xml_pdf_mismatch`; a PDF that prints the total another way (rounded, or split across lines) does too.
+- **A DIAN invoice with a global discount, charge or prepayment goes to review** as `totals_mismatch`: the subtotal is the lines' sum and the total is what's payable.
+- **Only the first XML and the first PDF in a ZIP are read**; a ZIP with several invoices files the first.
+- **A loose XML attachment is listed as not read:** only an XML inside a ZIP is read.
+- **The CUFE is kept in Postgres only**, not in the `Invoices` tab; a `cufe_conflict` invoice is saved without it, and one that raced the CUFE's holder gets the `Review` label and a duplicate outcome but no row of its own.
+- **Credit notes go to review:** a PDF credit note's negative total is `non_positive_total`, and a DIAN credit or debit note goes to review as `credit_note` or `debit_note`; there's no credit-note outcome yet (`eval-01` tracks it).
 - **Global discounts and withholdings depend on the reading:** the prompt asks for the total before withholdings and the subtotal after discounts; an invoice printed another way goes to review as `totals_mismatch`.
 - **Duplicate detection depends on the model's reading** of the supplier tax ID and invoice number; a misread number makes a re-sent invoice look new.
 - **The AI budget is an estimate, checked once per attachment:** the text path's cost is estimated from its length (the PDF path uses the API's real token usage), each attachment's cost is kept on its event (a duplicate counts too), the dev harness's `extract-invoice` target isn't counted, and the check reads the spend already saved, so one email's attachments and executions in flight can pass it, and a retried execution ("Retry with original workflow") reuses the spend read when it first ran, which may be from an earlier day. `pnpm run cost` stays the measured figure, and the console limit the hard stop.

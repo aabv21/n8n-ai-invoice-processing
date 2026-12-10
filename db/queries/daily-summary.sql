@@ -21,9 +21,10 @@ window_events AS (
   CROSS JOIN bounds
   WHERE pe.received_at >= bounds.window_start AND pe.received_at < bounds.run_at
 ),
+-- The counters count invoices: an attachment intake-email didn't read is listed apart, below.
 counts AS (
   SELECT
-    count(*)::int AS arrived,
+    count(*) FILTER (WHERE outcome IS DISTINCT FROM 'unsupported')::int AS arrived,
     count(*) FILTER (WHERE outcome = 'ok')::int AS ok,
     count(*) FILTER (WHERE outcome = 'review')::int AS review,
     count(*) FILTER (WHERE outcome = 'duplicate')::int AS duplicates
@@ -51,6 +52,28 @@ unfinished_list AS (
     ) ORDER BY s.received_at, s.event_id
   ) AS rows
   FROM (SELECT * FROM stuck ORDER BY received_at, event_id LIMIT 20) s
+),
+-- Attachments intake-email recorded but didn't read (neither a PDF nor a ZIP), received in the
+-- window, so none disappears unseen: the total and the first 20, oldest first, each with its Gmail
+-- message id (the event id's prefix, so the summary can link the email) and its Bogota arrival time.
+unsupported AS (
+  SELECT
+    count(*)::int AS n,
+    COALESCE(
+      jsonb_agg(
+        jsonb_build_object(
+          'message_id', split_part(u.event_id, ':', 1),
+          'file_name', u.file_name,
+          'received_at', to_char(u.received_at AT TIME ZONE 'America/Bogota', 'YYYY-MM-DD HH24:MI')
+        ) ORDER BY u.received_at, u.event_id
+      ) FILTER (WHERE u.position <= 20),
+      '[]'::jsonb
+    ) AS rows
+  FROM (
+    SELECT we.*, row_number() OVER (ORDER BY we.received_at, we.event_id) AS position
+    FROM window_events we
+    WHERE we.outcome = 'unsupported'
+  ) u
 ),
 -- The window's estimated AI cost over every event received in it, finished or not, duplicates included.
 ai_cost AS (
@@ -145,5 +168,7 @@ SELECT
   COALESCE(overdue.rows, '[]'::jsonb) AS overdue_items,
   overdue_count.n AS overdue_total,
   COALESCE(due.rows, '[]'::jsonb) AS due_soon,
-  ai_cost.usd AS ai_cost_usd
-FROM bounds, counts, unfinished, unfinished_list, totals, review, review_backlog, overdue, overdue_count, due, ai_cost;
+  ai_cost.usd AS ai_cost_usd,
+  unsupported.n AS unsupported,
+  unsupported.rows AS unsupported_attachments
+FROM bounds, counts, unfinished, unfinished_list, totals, review, review_backlog, overdue, overdue_count, due, ai_cost, unsupported;

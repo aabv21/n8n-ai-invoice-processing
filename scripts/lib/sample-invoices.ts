@@ -44,7 +44,7 @@ export interface SampleInvoice {
 export interface SampleExpectation {
   file: string;
   outcome: 'ok' | 'review' | 'duplicate';
-  path?: 'text' | 'vision';
+  path?: 'text' | 'vision' | 'none' | 'dian_xml';
   invoice?: NormalizedInvoice;
   drive_file_name?: string;
   review_reasons_include?: ReviewReason[];
@@ -354,8 +354,13 @@ function rawExtraction(sample: SampleInvoice, baseDate: string): unknown {
   };
 }
 
+/** The invoice a correct reading of `sample` produces, once normalized. */
+export function expectedInvoice(sample: SampleInvoice, baseDate: string): NormalizedInvoice {
+  return normalizeInvoice(rawExtraction(sample, baseDate)).invoice;
+}
+
 function expectationFor(sample: SampleInvoice, baseDate: string): SampleExpectation {
-  const { invoice } = normalizeInvoice(rawExtraction(sample, baseDate));
+  const invoice = expectedInvoice(sample, baseDate);
   const { name } = invoiceFileName({
     issue_date: invoice.issue_date,
     supplier: invoice.supplier,

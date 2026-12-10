@@ -15,7 +15,7 @@
       "id": "gmail",
       "type": "external",
       "label": "Gmail",
-      "sublabel": "labeled PDF mail",
+      "sublabel": "labeled PDF or ZIP mail",
       "pos": [
         40,
         300
@@ -57,7 +57,7 @@
       "id": "process-invoice",
       "type": "backend",
       "label": "process-invoice",
-      "sublabel": "screen · save · file",
+      "sublabel": "unzip · screen · save",
       "pos": [
         658,
         300
@@ -100,7 +100,7 @@
       "id": "drive",
       "type": "external",
       "label": "Google Drive",
-      "sublabel": "PDF by year/month",
+      "sublabel": "files by year/month",
       "pos": [
         658,
         100
@@ -243,7 +243,7 @@
       "id": "each-pdf",
       "from": "intake-email",
       "to": "process-invoice",
-      "label": "new PDFs",
+      "label": "new PDFs, ZIPs",
       "variant": "emphasis"
     },
     {
@@ -296,7 +296,7 @@
       "id": "upload",
       "from": "process-invoice",
       "to": "drive",
-      "label": "upload PDF",
+      "label": "upload file",
       "fromSide": "top",
       "toSide": "bottom",
       "labelDy": -90
@@ -431,7 +431,8 @@
       "title": "Invoice path",
       "items": [
         "gmail-entry hands each poll to intake-email",
-        "intake-email records each PDF once, then calls process-invoice",
+        "intake-email records each PDF or ZIP once, then calls process-invoice",
+        "A DIAN e-invoice ZIP is read from its XML, with no AI call, and checked against its PDF",
         "The save comes first; Drive, Sheets, and the label follow"
       ]
     },

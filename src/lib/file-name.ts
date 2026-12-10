@@ -1,6 +1,8 @@
 // Builds the Drive file name and year/month folder for an invoice from its printed issue date when
 // that's a real date, else from the Gmail receive time in Bogota: email metadata is UTC, but the
-// business files by its own calendar day.
+// business files by its own calendar day. The extension is the filed file's own: a PDF, or a DIAN
+// ZIP's XML, or the ZIP itself.
+import type { FileExtension } from './invoice.ts';
 import { isValidIsoDate } from './util.ts';
 
 const SUPPLIER_SLUG_MAX = 40;
@@ -28,6 +30,8 @@ export function invoiceFileName(input: {
   invoice_number: string | null;
   received_at: string;
   event_id: string;
+  /** Missing means pdf. */
+  extension?: FileExtension;
 }): { name: string; folder: string } {
   const date =
     input.issue_date !== null && isValidIsoDate(input.issue_date)
@@ -39,5 +43,5 @@ export function invoiceFileName(input: {
   const numberSlug = cutSlug(input.invoice_number ?? '', NUMBER_SLUG_MAX) || `msg-${slug(input.event_id)}`;
   const folder = `${date.slice(0, 4)}/${date.slice(5, 7)}`;
 
-  return { name: `${date}_${supplierSlug}_${numberSlug}.pdf`, folder };
+  return { name: `${date}_${supplierSlug}_${numberSlug}.${input.extension ?? 'pdf'}`, folder };
 }

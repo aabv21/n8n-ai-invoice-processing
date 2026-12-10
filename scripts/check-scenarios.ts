@@ -1,4 +1,5 @@
-// Compares the six sample invoices against what the pipeline recorded, reading
+// Compares the six sample invoices (or, with --expected, another expectations file such as
+// samples/dian/expected.json) against what the pipeline recorded, reading
 // scripts/sql/scenario-report.sql over psql's stdin \bind, the same binding n8n's Postgres node
 // uses, instead of a separate pg connection.
 import { fileURLToPath } from 'node:url';
@@ -16,7 +17,7 @@ export { parseSince };
  * --since: that's only the query window's start, and can fall on a different day than the samples.
  */
 export function loadExpectedSamples(path = 'samples/expected.json'): SampleExpectation[] {
-  // eslint-disable-next-line security/detect-non-literal-fs-filename -- path defaults to this script's own fixed file; only tests override it, with a path under a temp dir they create
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- path defaults to this script's own fixed file; the operator's --expected flag or a test's temp dir is the only override
   const parsed: unknown = JSON.parse(readFileSync(path, 'utf8'));
   if (typeof parsed !== 'object' || parsed === null || !Array.isArray((parsed as { samples?: unknown }).samples)) {
     throw new Error(`${path} must be an object with a "samples" array`);
@@ -27,7 +28,7 @@ export function loadExpectedSamples(path = 'samples/expected.json'): SampleExpec
 export interface ScenarioRow {
   file_name: string;
   outcome: 'ok' | 'review' | 'duplicate' | null;
-  extraction_path: 'text' | 'vision' | 'none' | null;
+  extraction_path: 'text' | 'vision' | 'none' | 'dian_xml' | null;
   invoice: NormalizedInvoice | null;
   review_reasons: string[];
   drive_file_name: string | null;
@@ -106,7 +107,8 @@ export function compareScenario(expected: SampleExpectation, actual: ScenarioRow
     checkExact(details, 'duplicate_of_file', expected.duplicate_of ?? null, actual.duplicate_of_file);
   } else {
     checkExact(details, 'path', expected.path ?? null, actual.extraction_path);
-    checkExact(details, 'drive_file_name', expected.drive_file_name ?? null, actual.drive_file_name);
+    // A ZIP filed whole is named after its event id, unknown in advance, so its expectation names none.
+    if (expected.drive_file_name !== undefined) checkExact(details, 'drive_file_name', expected.drive_file_name, actual.drive_file_name);
     if (expected.invoice) checkInvoice(details, expected.invoice, actual.invoice);
     for (const reason of expected.review_reasons_include ?? []) {
       if (!actual.review_reasons.includes(reason)) details.push(`review_reasons: expected to include ${reason}, got ${JSON.stringify(actual.review_reasons)}`);
@@ -148,21 +150,31 @@ function renderResults(results: { file: string; result: 'PASS' | 'FAIL'; details
   return lines.join('\n');
 }
 
+/** The expectations file `--expected` names, or samples/expected.json without it. */
+export function expectedPathOf(argv: readonly string[]): string {
+  const index = argv.indexOf('--expected');
+  if (index === -1) return 'samples/expected.json';
+  const path = argv[index + 1];
+  if (path === undefined || path.startsWith('--')) throw new Error('--expected needs the path of an expectations file, such as samples/dian/expected.json');
+  return path;
+}
+
 async function main(): Promise<void> {
   loadDotEnv();
   const index = process.argv.indexOf('--since');
   const rawSince = index === -1 ? undefined : process.argv[index + 1];
   if (!rawSince) {
-    console.error('usage: node scripts/check-scenarios.ts --since <ISO>');
+    console.error('usage: node scripts/check-scenarios.ts --since <ISO> [--expected <path>]');
     process.exitCode = 1;
     return;
   }
   const since = parseSince(rawSince);
+  const expectedPath = expectedPathOf(process.argv);
 
   const report = await fetchReport(since);
   const { rows, extras } = earliestRowPerFile(report);
 
-  const expected = loadExpectedSamples();
+  const expected = loadExpectedSamples(expectedPath);
   const results = expected.map((sample) => compareScenario(sample, rows.get(sample.file)));
 
   console.log(renderResults(results, extras));

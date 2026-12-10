@@ -34,6 +34,15 @@ export const REASON_LABELS: Record<'en' | 'es', Record<ReviewReason, string>> = 
     too_much_text: 'Too much text',
     ai_budget_exceeded: 'Daily AI budget reached',
     unreadable_pdf: "The PDF can't be read",
+    credit_note: 'DIAN credit note: handle it by hand',
+    debit_note: 'DIAN debit note: handle it by hand',
+    buyer_mismatch: "Billed to another NIT, not Magdaport's",
+    unreadable_zip: "The ZIP can't be opened",
+    no_invoice_in_zip: 'No invoice in the ZIP',
+    xml_pdf_mismatch: "The XML and its PDF don't agree",
+    no_pdf_to_compare: 'No PDF to compare with the XML',
+    missing_buyer_tax_id: 'Missing buyer NIT',
+    cufe_conflict: 'CUFE already used by another invoice',
   },
   es: {
     unparseable_reply: 'Respuesta del modelo ilegible',
@@ -63,6 +72,15 @@ export const REASON_LABELS: Record<'en' | 'es', Record<ReviewReason, string>> = 
     too_much_text: 'Demasiado texto',
     ai_budget_exceeded: 'Se alcanzó el presupuesto diario de IA',
     unreadable_pdf: 'PDF ilegible',
+    credit_note: 'Nota crédito DIAN: tramítela a mano',
+    debit_note: 'Nota débito DIAN: tramítela a mano',
+    buyer_mismatch: 'Facturada a otro NIT, no al de Magdaport',
+    unreadable_zip: 'El ZIP no se puede abrir',
+    no_invoice_in_zip: 'El ZIP no trae factura',
+    xml_pdf_mismatch: 'El XML y su PDF no coinciden',
+    no_pdf_to_compare: 'No hay PDF para comparar con el XML',
+    missing_buyer_tax_id: 'Falta el NIT del comprador',
+    cufe_conflict: 'El CUFE ya lo usa otra factura',
   },
 };
 
@@ -131,6 +149,12 @@ interface SummaryStrings {
   totalsColumns: { supplier: string; invoices: string; total: string };
   reviewColumns: { supplier: string; invoiceNumber: string; total: string };
   dueColumns: { supplier: string; invoiceNumber: string; due: string; total: string };
+  /** Over the attachments intake-email recorded but didn't read. */
+  unsupportedHeading: string;
+  unsupportedIntro: string;
+  /** Under that list when it's capped: "{count}" is how many it leaves out. */
+  unsupportedMore: string;
+  unsupportedColumns: { file: string; received: string };
 }
 
 export const SUMMARY_STRINGS: Record<'en' | 'es', SummaryStrings> = {
@@ -173,6 +197,10 @@ export const SUMMARY_STRINGS: Record<'en' | 'es', SummaryStrings> = {
     totalsColumns: { supplier: 'Supplier', invoices: 'Invoices', total: 'Total' },
     reviewColumns: { supplier: 'Supplier', invoiceNumber: 'Invoice number', total: 'Total' },
     dueColumns: { supplier: 'Supplier', invoiceNumber: 'Invoice number', due: 'Due', total: 'Total' },
+    unsupportedHeading: 'Attachments not read',
+    unsupportedIntro: 'Neither a PDF nor a ZIP, so the pipeline did not read them. Check that none is an invoice.',
+    unsupportedMore: '{count} more not shown.',
+    unsupportedColumns: { file: 'File', received: 'Received (Bogota)' },
   },
   es: {
     title: 'Facturas Magdaport',
@@ -213,6 +241,10 @@ export const SUMMARY_STRINGS: Record<'en' | 'es', SummaryStrings> = {
     totalsColumns: { supplier: 'Proveedor', invoices: 'Facturas', total: 'Total' },
     reviewColumns: { supplier: 'Proveedor', invoiceNumber: 'N.º de factura', total: 'Total' },
     dueColumns: { supplier: 'Proveedor', invoiceNumber: 'N.º de factura', due: 'Vence', total: 'Total' },
+    unsupportedHeading: 'Adjuntos sin leer',
+    unsupportedIntro: 'No son PDF ni ZIP, así que el sistema no los leyó. Revise que ninguno sea una factura.',
+    unsupportedMore: '{count} más sin mostrar.',
+    unsupportedColumns: { file: 'Archivo', received: 'Recibido (Bogotá)' },
   },
 };
 

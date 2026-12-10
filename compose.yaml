@@ -51,6 +51,10 @@ services:
       EXECUTIONS_DATA_PRUNE: "true"
       EXECUTIONS_DATA_MAX_AGE: "168"
       N8N_DIAGNOSTICS_ENABLED: "false"
+      # The Compression node's own ZIP limits (process-invoice's Unzip): 50 MB unzipped and 100
+      # entries, far past a DIAN e-invoice ZIP (at most 2 MB) and far below the 2 GiB default.
+      N8N_COMPRESSION_NODE_MAX_DECOMPRESSED_SIZE_BYTES: "52428800"
+      N8N_COMPRESSION_NODE_MAX_ZIP_ENTRIES: "100"
     volumes:
       - n8n_data:/home/node/.n8n
       - ./config:/files/config:ro
