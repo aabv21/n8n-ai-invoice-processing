@@ -30,7 +30,24 @@ export interface SummaryRow {
     total: number | null;
     review_reasons: string[];
     drive_url: string | null;
+    /** Bogota calendar days from arrival to the report date; 0 means it arrived today. */
+    days_waiting: number;
   }[];
+  /** Every invoice in review, whatever its age. The list above holds the oldest of those that arrived in the last 30 days, capped by the query. */
+  review_backlog: number;
+  /** Of those, how many arrived over 30 days ago: counted, not listed. */
+  review_stale: number;
+  /** Processed invoices due in the 30 days before the report date, oldest due date first, capped by the query. */
+  overdue_items: {
+    supplier: string | null;
+    invoice_number: string | null;
+    due_date: string;
+    currency: string | null;
+    total: number | null;
+    days_overdue: number;
+  }[];
+  /** Every invoice the overdue list could hold, before the cap. */
+  overdue_total: number;
   due_soon: {
     supplier: string | null;
     invoice_number: string | null;
@@ -99,7 +116,7 @@ export function countersSection(input: SummaryRow, t: Strings, locale: Locale): 
   return `<table role="presentation" style="${STYLE.table}"><tr>${[
     counter(t.arrived, input.arrived, STYLE.counter),
     counter(t.ok, input.ok, STYLE.counter),
-    counter(t.review, input.review, input.review > 0 ? STYLE.counterAlert : STYLE.counter),
+    counter(t.review, input.review_backlog, input.review_backlog > 0 ? STYLE.counterAlert : STYLE.counter),
     counter(t.duplicates, input.duplicates, STYLE.counter),
   ].join('')}</tr></table>
 <p style="${STYLE.aiCost}">${t.aiCost}: ${formatAiCost(input.ai_cost_usd, locale)}</p>`;
@@ -123,10 +140,18 @@ export function unfinishedSection(input: SummaryRow, t: Strings): string {
     .join('\n');
 }
 
+function days(count: number, one: string, many: string): string {
+  return (count === 1 ? one : many).replace('{count}', String(count));
+}
+
+function countLine(template: string, count: number): string {
+  return count > 0 ? paragraph(template.replace('{count}', String(count))) : '';
+}
+
 export function reviewSection(input: SummaryRow, t: Strings, locale: Locale): string {
   const body =
     input.review_items.length === 0
-      ? paragraph(t.reviewNone)
+      ? input.review_stale > 0 ? '' : paragraph(t.reviewNone)
       : recordTable(
           `${t.reviewColumns.supplier} / ${t.reviewColumns.invoiceNumber}`,
           t.reviewColumns.total,
@@ -137,13 +162,36 @@ export function reviewSection(input: SummaryRow, t: Strings, locale: Locale): st
               main: [
                 `<strong>${cell(r.supplier)}</strong>`,
                 [`<span style="${NOWRAP}">${cell(r.invoice_number)}</span>`, link].filter((part) => part !== '').join(' · '),
+                `<span style="${STYLE.muted}">${escapeHtml(r.days_waiting === 0 ? t.waitingToday : days(r.days_waiting, t.waitingOne, t.waitingMany))}</span>`,
                 reasons === '' ? '' : `<span style="${STYLE.muted}">${escapeHtml(reasons)}</span>`,
               ].filter((line) => line !== '').map((line) => `<div>${line}</div>`).join(''),
               side: `<span style="${NOWRAP}">${escapeHtml(formatMoney(r.total, r.currency, locale))}</span>`,
             };
           }),
         );
-  return `${heading(t.reviewHeading)}\n${body}`;
+  return [heading(t.reviewHeading), body, countLine(t.reviewMore, input.review_backlog - input.review_stale - input.review_items.length), countLine(input.review_items.length === 0 ? t.reviewStaleOnly : t.reviewStale, input.review_stale)].filter((part) => part !== '').join('\n');
+}
+
+export function overdueSection(input: SummaryRow, t: Strings, locale: Locale): string {
+  const body =
+    input.overdue_items.length === 0
+      ? paragraph(t.none)
+      : recordTable(
+          `${t.dueColumns.supplier} / ${t.dueColumns.invoiceNumber}`,
+          t.dueColumns.total,
+          input.overdue_items.map((o) => ({
+            main: [
+              `<strong>${cell(o.supplier)}</strong>`,
+              `<span style="${NOWRAP}">${cell(o.invoice_number)}</span>`,
+              `<span style="${STYLE.muted}">${escapeHtml(t.overdueDue)} ${escapeHtml(formatDueDate(o.due_date, locale))}</span>`,
+              `<span style="${STYLE.muted}">${escapeHtml(days(o.days_overdue, t.overdueOne, t.overdueMany))}</span>`,
+            ].map((line) => `<div>${line}</div>`).join(''),
+            side: `<span style="${NOWRAP}">${escapeHtml(formatMoney(o.total, o.currency, locale))}</span>`,
+          })),
+        );
+  return [heading(t.overdueHeading), input.overdue_items.length === 0 ? '' : paragraph(t.overdueNote), body, countLine(t.unfinishedMore, input.overdue_total - input.overdue_items.length)]
+    .filter((part) => part !== '')
+    .join('\n');
 }
 
 export function totalsSection(input: SummaryRow, t: Strings, locale: Locale): string {
@@ -195,7 +243,7 @@ export function run(input: SummaryRow): { subject: string; html: string } {
   const longDate = formatDueDate(input.report_date, locale);
 
   const stuck = input.unfinished > 0 ? `, ${String(input.unfinished)} ${input.unfinished === 1 ? t.stuckOne : t.stuckMany}` : '';
-  const subject = `${t.title}, ${longDate}: ${String(input.arrived)} ${t.subjectArrived}, ${String(input.review)} ${t.subjectReview}${stuck}`;
+  const subject = `${t.title}, ${longDate}: ${String(input.arrived)} ${t.subjectArrived}, ${String(input.review_backlog)} ${t.subjectReview}${stuck}`;
 
   // The window is the rolling 24 hours ending at the run, so an empty report never claims "today".
   // Strings-table text skips escapeHtml; only database values need it.
@@ -208,6 +256,7 @@ export function run(input: SummaryRow): { subject: string; html: string } {
     input.arrived === 0 ? paragraph(t.emptyDay) : '',
     reviewSection(input, t, locale),
     totalsSection(input, t, locale),
+    overdueSection(input, t, locale),
     dueSection(input, t, locale),
     `<p style="${STYLE.footer}">${t.footer}</p>`,
     '</div>',

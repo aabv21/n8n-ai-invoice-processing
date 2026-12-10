@@ -32,7 +32,19 @@ interface Summary {
     total: number | null;
     review_reasons: string[];
     drive_url: string | null;
+    days_waiting: number;
   }[];
+  review_backlog: number;
+  review_stale: number;
+  overdue_items: {
+    supplier: string | null;
+    invoice_number: string | null;
+    due_date: string;
+    currency: string | null;
+    total: number | null;
+    days_overdue: number;
+  }[];
+  overdue_total: number;
   due_soon: {
     supplier: string | null;
     invoice_number: string | null;
@@ -262,23 +274,24 @@ describe('the summary window is half-open', () => {
   });
 });
 
+/** Saves one invoice for `event` as the workflow would; without `finish` its outcome stays NULL (still processing). */
+const arrive = async (
+  event: string, invoice: NormalizedInvoice, status: 'ok' | 'review', receivedAt: string, reviewReasons = '[]', cost = 0, finish = true,
+): Promise<SaveRow> => {
+  await db.run('record-event.sql', [event, `${event}.pdf`]);
+  await setReceivedAt(event, receivedAt);
+  const row = (await db.run<SaveRow>('save-invoice.sql', [
+    event, event.split(':')[0], receivedAt, status, reviewReasons,
+    'text', 'claude-haiku-5-5', 1, invoice, null, `${event}.pdf`, '2026/06', cost,
+  ]))[0]!;
+  if (finish) expect(await db.run('record-outcome.sql', [event, status, row.invoice_id])).toEqual([{ event_id: event, outcome: status }]);
+  return row;
+};
+
 describe('daily summary for the run at 2026-06-15T23:00:00Z (18:00 Bogota)', () => {
   // window = [2026-06-14T23:00:00Z, 2026-06-15T23:00:00Z); report_date = 2026-06-15
   const RUN = '2026-06-15T23:00:00Z';
   const summary = async () => (await db.run<Summary>('daily-summary.sql', [RUN]))[0]!;
-
-  const arrive = async (
-    event: string, invoice: NormalizedInvoice, status: 'ok' | 'review', receivedAt: string, reviewReasons = '[]', cost = 0,
-  ): Promise<SaveRow> => {
-    await db.run('record-event.sql', [event, `${event}.pdf`]);
-    await setReceivedAt(event, receivedAt);
-    const row = (await db.run<SaveRow>('save-invoice.sql', [
-      event, event.split(':')[0], receivedAt, status, reviewReasons,
-      'text', 'claude-haiku-5-5', 1, invoice, null, `${event}.pdf`, '2026/06', cost,
-    ]))[0]!;
-    expect(await db.run('record-outcome.sql', [event, status, row.invoice_id])).toEqual([{ event_id: event, outcome: status }]);
-    return row;
-  };
 
   beforeEach(async () => {
     // A: Bolsamar COP 2,082,500 ok, arrives one second before the window opens -- excluded
@@ -343,6 +356,75 @@ describe('daily summary for the run at 2026-06-15T23:00:00Z (18:00 Bogota)', () 
     expect((await summary()).review_items).toMatchObject([{ supplier: 'Marbetaria S.A.S.', review_reasons: ['totals_mismatch'] }]));
   test('due soon covers the report day through day +7', async () =>
     expect((await summary()).due_soon.map((d) => d.due_date)).toEqual(['2026-06-15', '2026-06-22']));
+});
+
+describe('review backlog and overdue in the summary for the run at 2026-06-15T23:00:00Z', () => {
+  const RUN = '2026-06-15T23:00:00Z'; // report_date 2026-06-15 in Bogota
+  const summary = async () => (await db.run<Summary>('daily-summary.sql', [RUN]))[0]!;
+  const file = (event: string, invoice: NormalizedInvoice, status: 'ok' | 'review', receivedAt: string, finish = true) =>
+    arrive(event, invoice, status, receivedAt, status === 'review' ? '["totals_mismatch"]' : '[]', 0, finish);
+  const inv = (n: string, due: string | null): NormalizedInvoice => ({ ...VALID_INVOICE, invoice_number: n, due_date: due });
+
+  test('review invoices of the last 30 days stay listed, oldest first, with their days waiting', async () => {
+    await file('r1:attachment_0', inv('R-1', null), 'review', '2026-05-20T15:00:00Z'); // 26 days
+    await file('r2:attachment_0', inv('R-2', null), 'review', '2026-06-12T15:00:00Z'); // 3 days
+    await file('r3:attachment_0', inv('R-3', null), 'review', '2026-06-15T14:00:00Z'); // today
+    const row = await summary();
+    expect(row).toMatchObject({ review_backlog: 3, review_stale: 0, review: 1 }); // the 24-hour counter is separate
+    expect(row.review_items.map((r) => [r.invoice_number, r.days_waiting])).toEqual([['R-1', 26], ['R-2', 3], ['R-3', 0]]);
+  });
+  test('the 30-day boundary: day 30 is listed, day 31 is only counted as stale', async () => {
+    await file('s30:attachment_0', inv('S-30', null), 'review', '2026-05-16T15:00:00Z'); // 30 days
+    await file('s31:attachment_0', inv('S-31', null), 'review', '2026-05-15T15:00:00Z'); // 31 days
+    await file('s90:attachment_0', inv('S-90', null), 'review', '2026-03-17T15:00:00Z');
+    const row = await summary();
+    expect(row).toMatchObject({ review_backlog: 3, review_stale: 2 });
+    expect(row.review_items.map((r) => [r.invoice_number, r.days_waiting])).toEqual([['S-30', 30]]);
+  });
+  test('days waiting count Bogota calendar days, not 24-hour blocks', async () => {
+    // 2026-06-14T04:30Z is 23:30 on the 13th in Bogota; the report date is the 15th, so 2 days.
+    await file('b1:attachment_0', inv('B-1', null), 'review', '2026-06-14T04:30:00Z');
+    expect((await summary()).review_items[0]?.days_waiting).toBe(2);
+  });
+  test('an approved invoice leaves the backlog, an unfinished or later one never joins it', async () => {
+    await file('ok:attachment_0', inv('OK-1', null), 'ok', '2026-06-01T15:00:00Z');
+    await file('pend:attachment_0', inv('P-1', null), 'review', '2026-06-02T15:00:00Z', false);
+    await file('late:attachment_0', inv('L-1', null), 'review', '2026-06-16T15:00:00Z');
+    expect(await summary()).toMatchObject({ review_backlog: 0, review_stale: 0, review_items: [] });
+  });
+  test('the backlog lists the oldest 20 of the last 30 days and counts all', async () => {
+    for (let i = 0; i < 23; i++) {
+      await file(`m${String(i)}:attachment_0`, inv(`M-${String(i).padStart(2, '0')}`, null), 'review', new Date(Date.UTC(2026, 4, 20 + i, 15)).toISOString());
+    }
+    const row = await summary();
+    expect(row).toMatchObject({ review_backlog: 23, review_stale: 0 });
+    expect(row.review_items.map((r) => r.invoice_number)).toEqual(Array.from({ length: 20 }, (_, i) => `M-${String(i).padStart(2, '0')}`));
+  });
+  test('overdue is processed invoices due in the 30 days before the report date', async () => {
+    await file('d0:attachment_0', inv('D-TODAY', '2026-06-15'), 'ok', '2026-06-01T15:00:00Z'); // not yet overdue
+    await file('d1:attachment_0', inv('D-1', '2026-06-14'), 'ok', '2026-06-01T15:00:00Z');
+    await file('d30:attachment_0', inv('D-30', '2026-05-16'), 'ok', '2026-05-01T15:00:00Z');
+    await file('d31:attachment_0', inv('D-31', '2026-05-15'), 'ok', '2026-05-01T15:00:00Z'); // outside the window
+    await file('dr:attachment_0', inv('D-REVIEW', '2026-06-10'), 'review', '2026-06-01T15:00:00Z'); // backlog, not overdue
+    await file('dn:attachment_0', inv('D-NONE', null), 'ok', '2026-06-01T15:00:00Z');
+    const row = await summary();
+    expect(row.overdue_total).toBe(2);
+    expect(row.overdue_items.map((o) => [o.invoice_number, o.days_overdue])).toEqual([['D-30', 30], ['D-1', 1]]);
+    expect(row.overdue_items[0]).toMatchObject({ supplier: 'Bolsamar Empaques S.A.S.', due_date: '2026-05-16', currency: 'COP' });
+  });
+  test('the overdue list keeps the 20 earliest due dates and counts all', async () => {
+    // Due dates 2026-05-20 .. 2026-06-10, all inside the 30-day window.
+    const dues = Array.from({ length: 22 }, (_, i) => new Date(Date.UTC(2026, 4, 20 + i)).toISOString().slice(0, 10));
+    for (const [i, due] of dues.entries()) {
+      await file(`o${String(i)}:attachment_0`, inv(`O-${String(i).padStart(2, '0')}`, due), 'ok', '2026-05-15T15:00:00Z');
+    }
+    const row = await summary();
+    expect(row.overdue_total).toBe(22);
+    expect(row.overdue_items.map((o) => o.due_date)).toEqual(dues.slice(0, 20));
+  });
+  test('both lists are empty arrays with a zero count on an empty database', async () => {
+    expect(await summary()).toMatchObject({ review_backlog: 0, review_stale: 0, review_items: [], overdue_total: 0, overdue_items: [] });
+  });
 });
 
 test('the unfinished list stops at 20', async () => {

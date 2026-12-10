@@ -8,6 +8,7 @@ const EMPTY_HTML = [
   '<p>June 15, 2026</p>',
   '<p>No invoices arrived in the last 24 hours.</p>',
   H2('Invoices to review'),
+  H2('Overdue'),
   H2('Totals by supplier'),
   H2('Due in the next 7 days'),
   '</div>',
@@ -15,7 +16,7 @@ const EMPTY_HTML = [
 
 describe('isSummaryPreview', () => {
   it('accepts the exact deterministic shape an empty database renders for the fixed run_at', () => {
-    expect(isSummaryPreview({ subject: 'Magdaport invoices, June 15, 2026: 0 arrived, 0 to review', html: EMPTY_HTML })).toBe(true);
+    expect(isSummaryPreview({ subject: 'Magdaport invoices, June 15, 2026: 0 arrived, 0 waiting for review', html: EMPTY_HTML })).toBe(true);
   });
 
   it('rejects a different subject, like a non-empty day', () => {
@@ -23,25 +24,30 @@ describe('isSummaryPreview', () => {
   });
 
   it('rejects a subject for a different report date', () => {
-    expect(isSummaryPreview({ subject: 'Magdaport invoices, June 16, 2026: 0 arrived, 0 to review', html: EMPTY_HTML })).toBe(false);
+    expect(isSummaryPreview({ subject: 'Magdaport invoices, June 16, 2026: 0 arrived, 0 waiting for review', html: EMPTY_HTML })).toBe(false);
   });
 
   it('rejects html missing the empty-day line', () => {
     const html = EMPTY_HTML.replace('<p>No invoices arrived in the last 24 hours.</p>\n', '');
-    expect(isSummaryPreview({ subject: 'Magdaport invoices, June 15, 2026: 0 arrived, 0 to review', html })).toBe(false);
+    expect(isSummaryPreview({ subject: 'Magdaport invoices, June 15, 2026: 0 arrived, 0 waiting for review', html })).toBe(false);
   });
 
   it('rejects html missing a section heading', () => {
     const html = EMPTY_HTML.replace(`${H2('Due in the next 7 days')}\n`, '');
-    expect(isSummaryPreview({ subject: 'Magdaport invoices, June 15, 2026: 0 arrived, 0 to review', html })).toBe(false);
+    expect(isSummaryPreview({ subject: 'Magdaport invoices, June 15, 2026: 0 arrived, 0 waiting for review', html })).toBe(false);
+  });
+
+  it('rejects html missing the overdue heading', () => {
+    const html = EMPTY_HTML.replace(`${H2('Overdue')}\n`, '');
+    expect(isSummaryPreview({ subject: 'Magdaport invoices, June 15, 2026: 0 arrived, 0 waiting for review', html })).toBe(false);
   });
 
   it('rejects an extra key', () => {
-    expect(isSummaryPreview({ subject: 'Magdaport invoices, June 15, 2026: 0 arrived, 0 to review', html: EMPTY_HTML, extra: 1 })).toBe(false);
+    expect(isSummaryPreview({ subject: 'Magdaport invoices, June 15, 2026: 0 arrived, 0 waiting for review', html: EMPTY_HTML, extra: 1 })).toBe(false);
   });
 
   it('rejects a non-string html value', () => {
-    expect(isSummaryPreview({ subject: 'Magdaport invoices, June 15, 2026: 0 arrived, 0 to review', html: 123 })).toBe(false);
+    expect(isSummaryPreview({ subject: 'Magdaport invoices, June 15, 2026: 0 arrived, 0 waiting for review', html: 123 })).toBe(false);
   });
 
   it('rejects null, arrays, and primitives', () => {
