@@ -71,7 +71,7 @@ A reviewer approves from the `Invoices` tab: fix the wrong cells, leave `invoice
 
 ## Queue mode
 
-The commands to switch to queue mode and back are in the README's "When you'd need queue mode". It recreates `n8n`, so wait 15 s past `/healthz` before calling a workflow (see the failure table in [`architecture.md`](architecture.md#failure-modes-behavior-detection-and-recovery)); `docs/architecture.md`'s scaling section records the verified run.
+The commands to switch to queue mode and back are in the README's "When you'd need queue mode". It recreates `n8n`, so wait 15 s past `/healthz` before calling a workflow (see the failure table in [`architecture.md`](architecture.md#failure-modes-behavior-detection-and-recovery)); `docs/architecture.md`'s scaling section records the verified runs, and CI's `n8n` job repeats `check-dev-response.ts` on a two-worker queue stack.
 
 ## Why the rules exist
 
